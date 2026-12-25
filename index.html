@@ -12,41 +12,107 @@
   
 <style>
     
-body { font-family: system-ui, sans-serif; font-size: 1.05rem; line-height: 1.5; color: #1a1a1a; margin: 2rem auto; max-width: 40rem; padding: 0 1rem; }
+body { font-family: system-ui, sans-serif; line-height: 1.5; color: #1a1a1a; background: #f1f4f7; margin: 1.5rem auto; max-width: 44rem; padding: 0 1rem; }
     
-h1 { font-size: 1.7rem; }
+h1 { font-size: 1.7rem; margin: 0 0 1rem; }
     
-h2 { font-size: 1.25rem; margin-top: 2rem; }
-    
-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1.5rem; margin: 0; }
-    
-dt { color: #444; }
-    
-dd { margin: 0; font-weight: 600; }
-    
-table { width: 100%; border-collapse: collapse; }
-    
-th, td { text-align: left; vertical-align: top; padding: 0.6rem 0.5rem 0.6rem 0; border-bottom: 1px solid #bbb; }
-    
-thead th { color: #444; font-weight: normal; }
-    
-nav { display: flex; gap: 0.5rem; border-bottom: 1px solid #999; }
-    
-nav button { font: inherit; color: inherit; background: none; border: 0; border-bottom: 4px solid transparent; padding: 0.6rem 0.5rem; cursor: pointer; }
-    
-nav button[aria-current="page"] { border-bottom-color: #0b5394; font-weight: bold; }
-    
-fieldset { border: 1px solid #bbb; border-radius: 0.4rem; margin: 0 0 0.8rem; padding: 0.5rem 0.9rem 0.7rem; }
-    
-legend { font-weight: 600; padding: 0 0.3rem; }
-    
-label { display: inline-block; margin-right: 1.2rem; padding: 0.3rem 0; }
-    
-.note { color: #444; font-size: 0.95rem; }
+h2 { font-size: 1.15rem; margin: 0 0 0.7rem; }
     
 a { color: #0b5394; }
     
+button, input, select { font: inherit; }
+    
 .error { color: #8a1f1f; }
+    
+.note { color: #4a4a4a; font-size: 0.9rem; margin: 0.7rem 0 0; }
+    
+.card { background: #fff; border: 1px solid #d5dbe1; border-radius: 0.7rem; padding: 1rem 1.2rem; margin-bottom: 1rem; }
+    
+/* Tabs */
+    
+nav { display: flex; gap: 0.3rem; margin-bottom: 1rem; }
+    
+nav button { flex: 1; color: inherit; background: #dfe6ed; border: 0; border-radius: 0.6rem; padding: 0.6rem 0.4rem; cursor: pointer; }
+    
+nav button[aria-current="page"] { background: #0b5394; color: #fff; font-weight: bold; }
+    
+/* Overview */
+    
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 1.2rem; margin: 0; }
+    
+dt { color: #4a4a4a; }
+    
+dd { margin: 0; font-weight: 600; }
+    
+#conditions { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; }
+    
+#conditions li { background: #fbe9e7; border-radius: 1rem; padding: 0.2rem 0.8rem; }
+    
+fieldset { border: 0; border-top: 1px solid #d5dbe1; margin: 0; padding: 0.4rem 0 0.7rem; }
+    
+legend { font-weight: 600; float: left; width: 100%; padding: 0.3rem 0 0; }
+    
+fieldset label { float: left; margin-right: 1.2rem; padding: 0.2rem 0; }
+    
+fieldset::after { content: ""; display: block; clear: both; }
+    
+table { width: 100%; border-collapse: collapse; }
+    
+th, td { text-align: left; vertical-align: top; padding: 0.5rem 0.5rem 0.5rem 0; border-top: 1px solid #d5dbe1; }
+    
+thead th { color: #4a4a4a; font-weight: normal; border: 0; padding-top: 0; }
+    
+/* Timeline */
+    
+.filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
+    
+.filters button { background: #fff; color: inherit; border: 1px solid #8996a3; border-radius: 1rem; padding: 0.2rem 0.8rem; cursor: pointer; }
+    
+.filters button[aria-pressed="true"] { background: #0b5394; border-color: #0b5394; color: #fff; }
+    
+summary { cursor: pointer; font-weight: 600; }
+    
+.year summary { font-size: 1.15rem; }
+    
+.count { color: #4a4a4a; font-size: 0.9rem; font-weight: normal; margin-left: 0.5rem; }
+    
+.day { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.8rem; border-top: 1px solid #d5dbe1; padding: 0.7rem 0; }
+    
+.year summary + .day { margin-top: 0.7rem; }
+    
+.day h3 { font-size: 0.95rem; font-weight: 600; color: #4a4a4a; margin: 0.1rem 0 0; }
+    
+.day ul { list-style: none; margin: 0; padding: 0; }
+    
+.day li { margin-bottom: 0.6rem; }
+    
+.day li:last-child { margin-bottom: 0; }
+    
+.day .mine { background: #eaf5e6; border-radius: 0.4rem; padding: 0.4rem 0.6rem; }
+    
+.label { display: inline-block; font-size: 0.8rem; border-radius: 0.3rem; padding: 0.05rem 0.45rem; margin-right: 0.4rem; background: #e3e7eb; }
+    
+.label.Visit { background: #dbe9f8; }
+    
+.label.Diagnosis { background: #fbe0dc; }
+    
+.label.Medication { background: #e6def6; }
+    
+.label.Procedure { background: #fdebc8; }
+    
+.label.Vaccine { background: #d5efe6; }
+    
+.detail { display: block; color: #4a4a4a; font-size: 0.9rem; }
+    
+.remove { background: none; border: 0; color: #0b5394; text-decoration: underline; padding: 0; font-size: 0.9rem; cursor: pointer; }
+    
+form label { display: block; margin-top: 0.7rem; }
+    
+form input, form select { display: block; box-sizing: border-box; width: 100%; padding: 0.4rem; }
+    
+form button { margin-top: 1rem; padding: 0.5rem 1rem; background: #0b5394; color: #fff; border: 0; border-radius: 0.5rem; cursor: pointer; }
+    
+@media (max-width: 30rem) { .day { grid-template-columns: 1fr; gap: 0.3rem; } }
   
 </style>
 </head>
@@ -90,71 +156,139 @@ a { color: #0b5394; }
       
 <section id="overview">
         
+<div class="card">
+          
 <h2>About me</h2>
-        
+          
 <dl>
-          
+            
 <dt>Name</dt><dd id="name"></dd>
-          
+            
 <dt>Gender</dt><dd id="gender"></dd>
-          
+            
 <dt>Birth date</dt><dd id="birth-date"></dd>
-          
+            
 <dt>Age</dt><dd id="age"></dd>
-        
+          
 </dl>
-        
-<h2>Current conditions</h2>
-        
-<p id="conditions-message" role="status"></p>
-        
-<ul id="conditions"></ul>
-        
-<h2>Current medications</h2>
-        
-<p id="medications-message" role="status"></p>
-        
-<div id="medication-check" hidden>
-          
-<p>Your record lists these as current. Are you still taking them?</p>
-          
-<div id="medications"></div>
-          
-<p class="note">Your answers are saved only in this browser. They do not change your medical record. Talk to your doctor or pharmacist before you stop or change a medication.</p>
         
 </div>
         
-<h2>Recent results</h2>
-        
-<p id="results-message" role="status"></p>
-        
-<table id="results-table" hidden>
+<div class="card">
           
-<thead>
+<h2>Current conditions</h2>
+          
+<p id="conditions-message" role="status"></p>
+          
+<ul id="conditions"></ul>
+        
+</div>
+        
+<div class="card">
+          
+<h2>Current medications: still taking them?</h2>
+          
+<p id="medications-message" role="status"></p>
+          
+<div id="medication-check" hidden>
             
-<tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Date</th></tr>
+<div id="medications"></div>
+            
+<p class="note">Answers stay in this browser and do not change your medical record. Talk to your doctor or pharmacist before you stop or change a medication.</p>
           
-</thead>
-          
-<tbody id="results"></tbody>
+</div>
         
+</div>
+        
+<div class="card">
+          
+<h2>Recent results</h2>
+          
+<p id="results-message" role="status"></p>
+          
+<table id="results-table" hidden>
+            
+<thead>
+              
+<tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Date</th></tr>
+            
+</thead>
+            
+<tbody id="results"></tbody>
+          
 </table>
+        
+</div>
       
 </section>
       
 <section id="timeline" hidden>
         
-<h2>Timeline</h2>
+<details class="card">
+          
+<summary>+ Add a medication change</summary>
+          
+<form id="change-form">
+            
+<label>What happened?
+              
+<select id="change-action">
+                
+<option>Started taking</option>
+                
+<option>Stopped taking</option>
+                
+<option>Changed the dose of</option>
+              
+</select>
+            
+</label>
+            
+<label>Medication
+              
+<input id="change-medication" list="medication-names" required>
+            
+</label>
+            
+<datalist id="medication-names"></datalist>
+            
+<label>Date (your best guess is fine)
+              
+<input id="change-date" type="date" required>
+            
+</label>
+            
+<label>Why? (optional)
+              
+<input id="change-reason">
+            
+</label>
+            
+<button type="submit">Add to my timeline</button>
+          
+</form>
+          
+<p class="note">This stays in this browser and does not change your medical record.</p>
         
-<p>Coming soon</p>
+</details>
+        
+<div id="timeline-filters" class="filters" role="group" aria-label="Show"></div>
+        
+<p id="timeline-message" role="status"></p>
+        
+<div id="timeline-years"></div>
       
 </section>
       
 <section id="journal" hidden>
         
+<div class="card">
+          
 <h2>My Journal</h2>
-        
+          
 <p>Coming soon</p>
+        
+</div>
       
 </section>
       
@@ -256,7 +390,9 @@ location.href = "./";
     
 });
     
-// Requests: the signed-in patient first, then conditions, medications and results.
+// Requests: the signed-in patient first, then conditions, medications, results,
+    
+// visits (Encounter), procedures and vaccines (Immunization).
     
 // Reads: nothing itself; it passes each answer to the functions below.
     
@@ -282,15 +418,37 @@ showLoading(false);
       
 }
       
-loadSection("conditions-message", loadAll(client, "Condition"), showConditions);
+// The Overview and the Timeline both use conditions and medications, so each
       
-loadSection("medications-message", loadAll(client, "MedicationRequest"), function (prescriptions) {
+// request is started once and shared.
+      
+var conditions = loadAll(client, "Condition");
+      
+var prescriptions = loadAll(client, "MedicationRequest");
+      
+loadSection("conditions-message", conditions, showConditions);
+      
+loadSection("medications-message", prescriptions, function (items) {
         
-showMedications(prescriptions, client.patient.id);
+showMedications(items, client.patient.id);
       
 });
       
 loadSection("results-message", loadObservations(client), showResults);
+      
+loadTimeline([
+        
+{ name: "diagnoses", request: conditions, toEvents: diagnosisEvents },
+        
+{ name: "visits", request: loadAll(client, "Encounter"), toEvents: visitEvents },
+        
+{ name: "procedures", request: loadAll(client, "Procedure"), toEvents: procedureEvents },
+        
+{ name: "vaccines", request: loadAll(client, "Immunization"), toEvents: vaccineEvents },
+        
+{ name: "medications", request: prescriptions, toEvents: medicationEvents }
+      
+], client.patient.id);
     
 }
     
@@ -400,11 +558,7 @@ document.getElementById("age").textContent = formatAge(patient.birthDate);
     
 function showConditions(conditions) {
       
-var current = conditions.filter(function (condition) {
-        
-return hasCode(condition.clinicalStatus, ["active", "recurrence", "relapse"]);
-      
-});
+var current = conditions.filter(isCurrentCondition);
       
 if (!current.length) {
         
@@ -423,6 +577,18 @@ line.textContent = name;
 document.getElementById("conditions").appendChild(line);
       
 });
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: clinicalStatus on a Condition.
+    
+// You should see: nothing; it answers true if the condition is current.
+    
+function isCurrentCondition(condition) {
+      
+return hasCode(condition.clinicalStatus, ["active", "recurrence", "relapse"]);
     
 }
     
@@ -586,7 +752,11 @@ return codeText(prescription.medicationCodeableConcept) || (reference && referen
     
 // Reads: the plain text of a FHIR code, or the first display name in its list.
     
-// You should see: nothing; the two functions above use it.
+// Some names end with a coding label, such as "Osteoporosis (disorder)". The
+    
+// label is for computers, so it is removed.
+    
+// You should see: nothing; the other functions use it to get readable names.
     
 function codeText(concept) {
       
@@ -594,7 +764,535 @@ if (!concept) return "";
       
 var coding = (concept.coding || [])[0] || {};
       
-return concept.text || coding.display || "";
+var text = concept.text || coding.display || "";
+      
+return text.replace(/ \((disorder|finding|procedure|situation)\)$/, "");
+    
+}
+    
+// Requests: nothing itself; it waits for the requests it is given.
+    
+// Reads: each answer, and turns every record into a simple "event" with the
+    
+// same four parts: date, kind, title and detail.
+    
+// You should see: one list of events. If a request failed, a sentence says
+    
+// which part is missing, so a gap is never mistaken for "nothing happened".
+    
+async function loadTimeline(parts, patientId) {
+      
+showMessage("timeline-message", "Loading…");
+      
+var answers = await Promise.allSettled(parts.map(function (part) { return part.request; }));
+      
+var conditions = answers[0].value || []; // used to look up why something was done
+      
+var recordEvents = [];
+      
+var missing = [];
+      
+answers.forEach(function (answer, index) {
+        
+if (answer.status === "fulfilled") recordEvents = recordEvents.concat(parts[index].toEvents(answer.value, conditions));
+        
+else missing.push(parts[index].name);
+      
+});
+      
+if (missing.length) showMessage("timeline-message", "We could not load your " + missing.join(", ") + ". This timeline is not complete.");
+      
+else showMessage("timeline-message", recordEvents.length ? "" : "Your record has nothing to show here.");
+      
+showTimeline(recordEvents, patientId, "All");
+      
+setUpFilters(recordEvents, patientId);
+      
+setUpChangeForm(recordEvents, patientId);
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: which filter button was clicked.
+    
+// You should see: only that kind of event, or everything again with "All".
+    
+function setUpFilters(recordEvents, patientId) {
+      
+var holder = document.getElementById("timeline-filters");
+      
+["All", "Visit", "Diagnosis", "Medication", "Procedure", "Vaccine"].forEach(function (kind) {
+        
+var button = addText(holder, "button", kind);
+        
+button.type = "button";
+        
+button.setAttribute("aria-pressed", kind === "All");
+        
+button.addEventListener("click", function () {
+          
+holder.querySelectorAll("button").forEach(function (other) {
+            
+other.setAttribute("aria-pressed", other === button);
+          
+});
+          
+showTimeline(recordEvents, patientId, kind);
+        
+});
+      
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: type, reasonCode and period from each Encounter (a visit).
+    
+// You should see: visits such as "Check up", with the reason if there is one.
+    
+// The words "Encounter for" are removed because everything here is a visit. Visits that were only planned, or were cancelled, are left out.
+    
+function visitEvents(encounters, conditions) {
+      
+return encounters
+        
+.filter(function (visit) { return !["planned", "cancelled"].includes(visit.status); })
+        
+.map(function (visit) {
+          
+return {
+            
+date: visit.period && visit.period.start,
+            
+kind: "Visit",
+            
+title: capitalize(codeText((visit.type || [])[0]).replace("Encounter for ", "")) || "Type of visit not recorded",
+            
+detail: reasonText(visit, conditions)
+          
+};
+        
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: code, onsetDateTime (when it began) and abatementDateTime (when it ended).
+    
+// You should see: every diagnosis on the day it began, and a second entry on
+    
+// the day it ended if the record has that date.
+    
+function diagnosisEvents(conditions) {
+      
+var events = [];
+      
+conditions.forEach(function (condition) {
+        
+var name = conditionName(condition);
+        
+var ended = condition.abatementDateTime;
+        
+var detail = "No longer marked as current";
+        
+if (isCurrentCondition(condition)) detail = "Still current";
+        
+else if (ended) detail = "";
+        
+events.push({ date: condition.onsetDateTime || condition.recordedDate, kind: "Diagnosis", title: name, detail: detail });
+        
+if (ended) events.push({ date: ended, kind: "Diagnosis", title: name + " ended", detail: "" });
+      
+});
+      
+return events;
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: code, and performedDateTime or performedPeriod, from each Procedure.
+    
+// You should see: procedures such as "Bone density scan". Ones that were
+    
+// planned or not done are left out.
+    
+function procedureEvents(procedures, conditions) {
+      
+return procedures
+        
+.filter(function (procedure) { return !["preparation", "not-done"].includes(procedure.status); })
+        
+.map(function (procedure) {
+          
+return {
+            
+date: procedure.performedDateTime || (procedure.performedPeriod && procedure.performedPeriod.start),
+            
+kind: "Procedure",
+            
+title: codeText(procedure.code) || "Name not recorded",
+            
+detail: reasonText(procedure, conditions)
+          
+};
+        
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: vaccineCode and occurrenceDateTime from each Immunization.
+    
+// You should see: each vaccine on the day it was given.
+    
+function vaccineEvents(immunizations) {
+      
+return immunizations
+        
+.filter(function (vaccine) { return vaccine.status === "completed"; })
+        
+.map(function (vaccine) {
+          
+return {
+            
+date: vaccine.occurrenceDateTime,
+            
+kind: "Vaccine",
+            
+title: codeText(vaccine.vaccineCode) || "Name not recorded",
+            
+detail: ""
+          
+};
+        
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: medication name, status, reason and authoredOn from each MedicationRequest.
+    
+// authoredOn is the day it was prescribed. FHIR prescriptions have no "stopped
+    
+// on" date, so the page says that, and the patient can add it themselves.
+    
+// You should see: "Prescribed ..." with what it was for and what happened since.
+    
+function medicationEvents(prescriptions, conditions) {
+      
+return prescriptions
+        
+.filter(function (prescription) { return prescription.status !== "draft"; })
+        
+.map(function (prescription) {
+          
+var name = medicationName(prescription);
+          
+return {
+            
+date: prescription.authoredOn,
+            
+kind: "Medication",
+            
+title: "Prescribed " + name,
+            
+detail: [reasonText(prescription, conditions), prescriptionStatus(prescription)].filter(Boolean).join(" · "),
+            
+medication: name
+          
+};
+        
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: status and statusReason from a MedicationRequest.
+    
+// You should see: a short sentence about the prescription now.
+    
+function prescriptionStatus(prescription) {
+      
+if (prescription.status === "active") return "Current in your record";
+      
+var words = { stopped: "Stopped", completed: "Finished", cancelled: "Cancelled", "on-hold": "On hold" };
+      
+var word = words[prescription.status];
+      
+if (!word) return "Status not known";
+      
+var why = codeText(prescription.statusReason);
+      
+return word + (why ? " because: " + why : ", date and reason not in your record");
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: reasonCode, or reasonReference, which points to one of the patient's
+    
+// conditions. That link is how one FHIR record is connected to another.
+    
+// You should see: text such as "For: Acute bronchitis", or nothing.
+    
+function reasonText(item, conditions) {
+      
+var link = (item.reasonReference || [])[0] || {};
+      
+var condition = conditions.find(function (one) { return "Condition/" + one.id === link.reference; });
+      
+var reason = codeText((item.reasonCode || [])[0]) || (condition && conditionName(condition)) || codeText({ text: link.display });
+      
+return reason ? "For: " + reason : "";
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the events from the record, plus the ones the patient added.
+    
+// You should see: one card for each year, newest first. The two newest years are
+    
+// open; click an older year to open it. Events with no date go at the end.
+    
+function showTimeline(recordEvents, patientId, kind) {
+      
+var page = document.getElementById("timeline-years");
+      
+page.textContent = "";
+      
+var events = recordEvents.concat(readMyEvents(patientId)).filter(function (event) {
+        
+return kind === "All" || event.kind === kind;
+      
+});
+      
+if (!events.length) addText(page, "p", "Nothing to show.");
+      
+// FHIR dates are written year-month-day, so sorting them as text puts them in order.
+      
+events.sort(function (a, b) { return dayOf(b).localeCompare(dayOf(a)); });
+      
+var years = groupBy(events, function (event) { return dayOf(event).slice(0, 4) || "Date not recorded"; });
+      
+Array.from(years).forEach(function ([year, yearEvents], index) {
+        
+var card = addText(page, "details", "");
+        
+card.className = "card year";
+        
+card.open = index < 2 || kind !== "All" || yearEvents.some(function (event) { return event.mine; });
+        
+var title = addText(card, "summary", year);
+        
+addText(title, "span", yearEvents.length + (yearEvents.length === 1 ? " entry" : " entries")).className = "count";
+        
+groupBy(yearEvents, dayOf).forEach(function (dayEvents, day) {
+          
+var row = addText(card, "div", "");
+          
+row.className = "day";
+          
+addText(row, "h3", formatDate(day).replace(", " + year, ""));
+          
+var list = addText(row, "ul", "");
+          
+dayEvents.forEach(function (event) { addEvent(list, event, recordEvents, patientId, kind); });
+        
+});
+      
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: one event.
+    
+// You should see: a coloured label, a title and a short detail. Events the
+    
+// patient added say "Added by you" and can be removed.
+    
+function addEvent(list, event, recordEvents, patientId, kind) {
+      
+var line = addText(list, "li", "");
+      
+addText(line, "span", event.kind).className = "label " + event.kind;
+      
+addText(line, "strong", event.title);
+      
+if (event.detail) addText(line, "span", event.detail).className = "detail";
+      
+if (!event.mine) return;
+      
+line.className = "mine";
+      
+var mine = addText(line, "span", "Added by you · ");
+      
+mine.className = "detail";
+      
+var remove = addText(mine, "button", "Remove");
+      
+remove.className = "remove";
+      
+remove.addEventListener("click", function () {
+        
+saveMyEvents(patientId, readMyEvents(patientId).filter(function (one) { return one.id !== event.id; }));
+        
+showTimeline(recordEvents, patientId, kind);
+      
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: a list, and a function that says which group each item belongs to.
+    
+// You should see: nothing; showTimeline uses it to group events by year and day.
+    
+function groupBy(items, getGroup) {
+      
+var groups = new Map();
+      
+items.forEach(function (item) {
+        
+var name = getGroup(item);
+        
+if (!groups.has(name)) groups.set(name, []);
+        
+groups.get(name).push(item);
+      
+});
+      
+return groups;
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: some text.
+    
+// You should see: the same text, starting with a capital letter.
+    
+function capitalize(text) {
+      
+return text.charAt(0).toUpperCase() + text.slice(1);
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the medication names in the record, to suggest them in the form, and
+    
+// then what the patient types.
+    
+// You should see: the new entry in the timeline, marked "Added by you".
+    
+function setUpChangeForm(recordEvents, patientId) {
+      
+var names = recordEvents.map(function (event) { return event.medication; }).filter(Boolean);
+      
+new Set(names).forEach(function (name) {
+        
+addText(document.getElementById("medication-names"), "option", name);
+      
+});
+      
+var form = document.getElementById("change-form");
+      
+form.addEventListener("submit", function (submit) {
+        
+submit.preventDefault(); // stay on this page
+        
+var reason = document.getElementById("change-reason").value.trim();
+        
+var newEvent = {
+          
+id: Date.now(),
+          
+mine: true,
+          
+kind: "Medication",
+          
+date: document.getElementById("change-date").value,
+          
+title: document.getElementById("change-action").value + " " + document.getElementById("change-medication").value.trim(),
+          
+detail: reason ? "Why: " + reason : ""
+        
+};
+        
+saveMyEvents(patientId, readMyEvents(patientId).concat(newEvent));
+        
+// Go back to "All" so the new entry is always visible.
+        
+document.querySelector("#timeline-filters button").click();
+        
+form.reset();
+      
+});
+    
+}
+    
+// Requests: nothing. Like the medication answers, these stay in this browser.
+    
+// Reads: the events this patient added earlier.
+    
+// You should see: nothing; showTimeline puts them on the page.
+    
+function readMyEvents(patientId) {
+      
+return JSON.parse(localStorage.getItem("my-events-" + patientId) || "[]");
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the full list of events the patient added.
+    
+// You should see: the same events the next time you sign in.
+    
+function saveMyEvents(patientId, events) {
+      
+localStorage.setItem("my-events-" + patientId, JSON.stringify(events));
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the year, month and day at the start of an event's date.
+    
+// You should see: nothing; showTimeline uses it to sort and to find the year.
+    
+function dayOf(event) {
+      
+return (event.date || "").slice(0, 10);
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the text it is given.
+    
+// You should see: that text, added to the page inside a new tag.
+    
+function addText(parent, tag, text) {
+      
+var node = document.createElement(tag);
+      
+node.textContent = text;
+      
+parent.appendChild(node);
+      
+return node;
     
 }
     
