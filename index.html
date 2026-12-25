@@ -44,9 +44,15 @@ dt { color: #4a4a4a; }
     
 dd { margin: 0; font-weight: 600; }
     
-#conditions { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; }
+.pills { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; }
     
-#conditions li { background: #fbe9e7; border-radius: 1rem; padding: 0.2rem 0.8rem; }
+#daily-life li { background: #eaf5e6; }
+    
+.pills li { background: #fbe9e7; border-radius: 1rem; padding: 0.2rem 0.8rem; }
+    
+.lines { list-style: none; margin: 0; padding: 0; }
+    
+.lines li { border-top: 1px solid #d5dbe1; padding: 0.5rem 0; }
     
 fieldset { border: 0; border-top: 1px solid #d5dbe1; margin: 0; padding: 0.4rem 0 0.7rem; }
     
@@ -100,6 +106,8 @@ summary { cursor: pointer; font-weight: 600; }
     
 .label.Procedure { background: #fdebc8; }
     
+.label.Life { background: #eaf5e6; }
+    
 .label.Vaccine { background: #d5efe6; }
     
 .detail { display: block; color: #4a4a4a; font-size: 0.9rem; }
@@ -111,6 +119,28 @@ form label { display: block; margin-top: 0.7rem; }
 form input, form select { display: block; box-sizing: border-box; width: 100%; padding: 0.4rem; }
     
 form button { margin-top: 1rem; padding: 0.5rem 1rem; background: #0b5394; color: #fff; border: 0; border-radius: 0.5rem; cursor: pointer; }
+    
+/* My Journal */
+    
+#journal input[type="radio"], #journal input[type="checkbox"] { display: inline-block; width: auto; margin: 0 0.4rem 0 0; }
+    
+#journal-form input[type="date"] { width: auto; }
+    
+#journal-form textarea { box-sizing: border-box; width: 100%; min-height: 7rem; font: inherit; padding: 0.5rem; }
+    
+#journal-form h2:not(:first-child) { margin-top: 1.4rem; }
+    
+#ratings { margin-top: 1rem; }
+    
+.scale { display: block; color: #4a4a4a; font-size: 0.9rem; font-weight: normal; }
+    
+#factors label { margin-top: 0.3rem; }
+    
+.score { display: inline-block; border: 1px solid #8996a3; border-radius: 0.3rem; font-size: 0.9rem; padding: 0.05rem 0.5rem; margin: 0 0.3rem 0.3rem 0; }
+    
+.factor { display: inline-block; border-radius: 1rem; background: #eaf5e6; font-size: 0.9rem; padding: 0.05rem 0.7rem; margin: 0 0.3rem 0.3rem 0; }
+    
+.words { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.2rem 0 0.4rem; }
     
 @media (max-width: 30rem) { .day { grid-template-columns: 1fr; gap: 0.3rem; } }
   
@@ -151,6 +181,8 @@ form button { margin-top: 1rem; padding: 0.5rem 1rem; background: #0b5394; color
 <button type="button" data-tab="timeline">Timeline</button>
         
 <button type="button" data-tab="journal">My Journal</button>
+        
+<button type="button" data-tab="family">Family</button>
       
 </nav>
       
@@ -176,27 +208,33 @@ form button { margin-top: 1rem; padding: 0.5rem 1rem; background: #0b5394; color
         
 <div class="card">
           
-<h2>Current conditions</h2>
+<h2>Current medical conditions</h2>
           
 <p id="conditions-message" role="status"></p>
           
-<ul id="conditions"></ul>
+<ul id="conditions" class="pills"></ul>
         
 </div>
         
 <div class="card">
           
-<h2>Current medications: still taking them?</h2>
+<h2>More about me</h2>
+          
+<p id="daily-life-message" role="status"></p>
+          
+<ul id="daily-life" class="pills"></ul>
+        
+</div>
+        
+<div class="card">
+          
+<h2>Current medications</h2>
           
 <p id="medications-message" role="status"></p>
           
-<div id="medication-check" hidden>
-            
-<div id="medications"></div>
-            
-<p class="note">Answers stay in this browser and do not change your medical record. Talk to your doctor or pharmacist before you stop or change a medication.</p>
+<ul id="medications" class="lines"></ul>
           
-</div>
+<p id="medications-updated" class="note"></p>
         
 </div>
         
@@ -282,11 +320,131 @@ form button { margin-top: 1rem; padding: 0.5rem 1rem; background: #0b5394; color
       
 <section id="journal" hidden>
         
+<form id="journal-form" class="card">
+          
+<h2>How I'm doing</h2>
+          
+<label>Date <input id="journal-date" type="date" required></label>
+          
+<div id="ratings"></div>
+          
+<h2>What affected my health lately?</h2>
+          
+<div id="factors"></div>
+          
+<h2><label for="journal-words">Write anything</label></h2>
+          
+<textarea id="journal-words" placeholder="Whatever is on your mind"></textarea>
+          
+<button type="submit">Save check-in</button>
+          
+<p id="journal-message" role="status"></p>
+          
+<p class="note">These are your own words, not your medical record. They stay in this browser and nobody is notified. If you need help now, call your local emergency number.</p>
+        
+</form>
+        
+<div id="medication-check" class="card" hidden>
+          
+<h2>My medications: still taking them?</h2>
+          
+<div id="medication-questions"></div>
+          
+<p id="medication-saved" role="status"></p>
+          
+<p class="note">Answers save by themselves. They stay in this browser and do not change your medical record. Talk to your doctor or pharmacist before you stop or change a medication.</p>
+        
+</div>
+        
 <div class="card">
           
-<h2>My Journal</h2>
+<h2>Past check-ins</h2>
           
-<p>Coming soon</p>
+<div id="check-ins"></div>
+        
+</div>
+      
+</section>
+      
+<section id="family" hidden>
+        
+<form id="family-form" class="card">
+          
+<h2>Add family history</h2>
+          
+<label>Who?
+            
+<select id="family-relative">
+              
+<option>Mother</option>
+              
+<option>Father</option>
+              
+<option>Sister</option>
+              
+<option>Brother</option>
+              
+<option>Child</option>
+              
+<option>Mother's mother</option>
+              
+<option>Mother's father</option>
+              
+<option>Father's mother</option>
+              
+<option>Father's father</option>
+              
+<option>Aunt or uncle on mother's side</option>
+              
+<option>Aunt or uncle on father's side</option>
+            
+</select>
+          
+</label>
+          
+<label>Health condition
+            
+<input id="family-condition" list="family-conditions" required>
+          
+</label>
+          
+<datalist id="family-conditions">
+            
+<option>Heart disease</option>
+            
+<option>High blood pressure</option>
+            
+<option>Stroke</option>
+            
+<option>Diabetes</option>
+            
+<option>Breast cancer</option>
+            
+<option>Colon cancer</option>
+            
+<option>Depression</option>
+            
+<option>Dementia</option>
+          
+</datalist>
+          
+<label>Age when it started (optional, your best guess is fine)
+            
+<input id="family-age" type="number" min="0" max="120">
+          
+</label>
+          
+<button type="submit">Add</button>
+          
+<p class="note">These are your own words, not your medical record. They stay in this browser.</p>
+        
+</form>
+        
+<div class="card">
+          
+<h2>My family</h2>
+          
+<div id="family-list"></div>
         
 </div>
       
@@ -418,6 +576,10 @@ showLoading(false);
       
 }
       
+setUpJournal(client.patient.id);
+      
+setUpFamily(client.patient.id);
+      
 // The Overview and the Timeline both use conditions and medications, so each
       
 // request is started once and shared.
@@ -427,6 +589,8 @@ var conditions = loadAll(client, "Condition");
 var prescriptions = loadAll(client, "MedicationRequest");
       
 loadSection("conditions-message", conditions, showConditions);
+      
+loadSection("daily-life-message", conditions, showDailyLife);
       
 loadSection("medications-message", prescriptions, function (items) {
         
@@ -496,7 +660,7 @@ if (codes) query.set("code", codes);
       
 var items = await client.request(type + "?" + query, { pageLimit: 0, flat: true });
       
-return items.filter(function (item) { return item.resourceType === type && !isMistake(item); });
+return items.filter(function (item) { return item.resourceType === type && !isMistake(item) && !isPrivate(item); });
     
 }
     
@@ -550,33 +714,129 @@ document.getElementById("age").textContent = formatAge(patient.birthDate);
     
 // Requests: nothing.
     
-// Reads: clinicalStatus and code from each Condition.
+// Reads: code from each Condition.
     
-// You should see: the conditions marked active, recurrence or relapse.
-    
-// Conditions that have ended belong in the Timeline, so they are left out here.
+// You should see: the current health conditions.
     
 function showConditions(conditions) {
       
+showCurrentNames("conditions", conditions.filter(function (item) { return !isDailyLife(item); }));
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: code from each Condition.
+    
+// You should see: current facts about work, school, home and people, such as
+    
+// "Part-time employment", apart from the health conditions.
+    
+function showDailyLife(conditions) {
+      
+showCurrentNames("daily-life", conditions.filter(isDailyLife));
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: clinicalStatus and code from each Condition it is given.
+    
+// You should see: the names of the current ones. The ones that have ended are
+    
+// in the Timeline.
+    
+function showCurrentNames(listId, conditions) {
+      
 var current = conditions.filter(isCurrentCondition);
       
-if (!current.length) {
-        
-showMessage("conditions-message", emptyText(conditions));
-        
-return;
-      
-}
+if (!current.length) showMessage(listId + "-message", emptyText(conditions));
       
 uniqueNames(current, conditionName).forEach(function (name) {
         
-var line = document.createElement("li");
-        
-line.textContent = name;
-        
-document.getElementById("conditions").appendChild(line);
+addText(document.getElementById(listId), "li", name);
       
 });
+    
+}
+    
+// FHIR stores facts such as "Part-time employment" as Conditions, next to real
+    
+// illnesses. Doctors call them social determinants of health. These are the
+    
+// SNOMED codes for the ones in the sandbox.
+    
+var DAILY_LIFE_CODES = [
+      
+"160903007", // Full-time employment
+      
+"160904001", // Part-time employment
+      
+"73438004",  // Unemployed
+      
+"741062008", // Not in labor force
+      
+"224295006", // Only received primary school education
+      
+"473461003", // Educated to high school level
+      
+"224299000", // Received higher education
+      
+"105531004", // Housing unsatisfactory
+      
+"423315002", // Limited social contact
+      
+"422650009", // Social isolation
+      
+"73595000",  // Stress
+      
+"160968000", // Risk activity involvement
+      
+"266948004"  // Has a criminal record
+    
+];
+    
+// Requests: nothing.
+    
+// Reads: the codes on a Condition. ICD-10 is another code list, and it keeps the
+    
+// social determinants of health under Z55 to Z65.
+    
+// You should see: nothing; it answers true for a daily life fact.
+    
+function isDailyLife(condition) {
+      
+return hasCode(condition.code, DAILY_LIFE_CODES) || codeStartsWith(condition, /^Z(5[5-9]|6[0-5])/);
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the codes on any record.
+    
+// You should see: nothing. Records about abuse at home (706893006), and screening
+    
+// for it (866148006), are never put on the screen, because the person who caused
+    
+// the harm might be looking at it. ICD-10 keeps these under T74, T76, Y07 and Z69.
+    
+function isPrivate(item) {
+      
+return hasCode(item.code, ["706893006", "866148006"]) || codeStartsWith(item, /^(T74|T76|Y07|Z69)/);
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the codes on a record, and a pattern for how the code should start.
+    
+// You should see: nothing; it answers true if one matches.
+    
+function codeStartsWith(item, pattern) {
+      
+var codings = (item.code && item.code.coding) || [];
+      
+return codings.some(function (coding) { return pattern.test(coding.code); });
     
 }
     
@@ -600,7 +860,7 @@ return hasCode(condition.clinicalStatus, ["active", "recurrence", "relapse"]);
     
 // is taking the medication, and that is why the page asks.
     
-// You should see: one box with three choices for each current medication.
+// You should see: the list in the Overview, and the questions in My Journal.
     
 function showMedications(prescriptions, patientId) {
       
@@ -614,11 +874,15 @@ return;
       
 }
       
+var names = uniqueNames(current, medicationName);
+      
+showMedicationList(names, patientId);
+      
 document.getElementById("medication-check").hidden = false;
       
-uniqueNames(current, medicationName).forEach(function (name, index) {
+names.forEach(function (name, index) {
         
-addMedicationQuestion(name, "medication-" + index, patientId);
+addMedicationQuestion(name, "medication-" + index, names, patientId);
       
 });
     
@@ -626,43 +890,71 @@ addMedicationQuestion(name, "medication-" + index, patientId);
     
 // Requests: nothing.
     
-// Reads: the answer saved earlier for this medication, if there is one.
+// Reads: the medication names, the patient's answers, and the day they last answered.
     
-// You should see: the medication name, with Still taking, Stopped and Not sure.
+// You should see: each medication in the Overview with the patient's answer below
     
-// Nothing is chosen until the patient chooses.
+// it, so one they have stopped does not look like one they still take.
     
-function addMedicationQuestion(name, groupName, patientId) {
+function showMedicationList(names, patientId) {
       
-var box = document.createElement("fieldset");
+var list = document.getElementById("medications");
       
-var title = document.createElement("legend");
+var answers = readAnswers(patientId);
       
-title.textContent = name;
+list.textContent = "";
       
-box.appendChild(title);
-      
-["Still taking", "Stopped", "Not sure"].forEach(function (choice) {
+names.forEach(function (name) {
         
-var button = document.createElement("input");
+var line = addText(list, "li", "");
         
-button.type = "radio";
+addText(line, "strong", name);
         
-button.name = groupName; // same name = only one can be chosen
-        
-button.checked = readAnswers(patientId)[name] === choice;
-        
-button.addEventListener("change", function () { saveAnswer(patientId, name, choice); });
-        
-var label = document.createElement("label");
-        
-label.append(button, " " + choice);
-        
-box.appendChild(label);
+addText(line, "span", answers[name] ? "You said: " + answers[name].toLowerCase() : "Not answered yet").className = "detail";
       
 });
       
-document.getElementById("medications").appendChild(box);
+var checked = localStorage.getItem("medication-checked-" + patientId);
+      
+document.getElementById("medications-updated").textContent = checked
+        
+? "Last updated by you: " + formatDate(checked)
+        
+: "Last updated by you: not yet. Go to My Journal to say which ones you still take.";
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the answer saved earlier for this medication, if there is one.
+    
+// You should see: the medication name in My Journal, with Still taking, Stopped
+    
+// and Not sure. Nothing is chosen until the patient chooses.
+    
+function addMedicationQuestion(name, groupName, names, patientId) {
+      
+var box = addText(document.getElementById("medication-questions"), "fieldset", "");
+      
+addText(box, "legend", name);
+      
+["Still taking", "Stopped", "Not sure"].forEach(function (choice) {
+        
+var button = addChoice(box, "radio", groupName, choice);
+        
+button.checked = readAnswers(patientId)[name] === choice;
+        
+button.addEventListener("change", function () {
+          
+saveAnswer(patientId, name, choice);
+          
+showMedicationList(names, patientId);
+          
+showMessage("medication-saved", "Saved.");
+        
+});
+      
+});
     
 }
     
@@ -684,6 +976,8 @@ return JSON.parse(localStorage.getItem("medication-answers-" + patientId) || "{}
     
 // Reads: the choice the patient just clicked, and adds it to the saved answers.
     
+// It also saves today's date, for "Last updated by you" in the Overview.
+    
 // You should see: the same choice still selected the next time you sign in.
     
 function saveAnswer(patientId, name, choice) {
@@ -693,6 +987,8 @@ var answers = readAnswers(patientId);
 answers[name] = choice;
       
 localStorage.setItem("medication-answers-" + patientId, JSON.stringify(answers));
+      
+localStorage.setItem("medication-checked-" + patientId, today());
     
 }
     
@@ -816,13 +1112,15 @@ setUpChangeForm(recordEvents, patientId);
     
 // Reads: which filter button was clicked.
     
-// You should see: only that kind of event, or everything again with "All".
+// You should see: only that kind of event, only what is still current, or
+    
+// everything again with "All".
     
 function setUpFilters(recordEvents, patientId) {
       
 var holder = document.getElementById("timeline-filters");
       
-["All", "Visit", "Diagnosis", "Medication", "Procedure", "Vaccine"].forEach(function (kind) {
+["All", "Still current", "Visit", "Diagnosis", "Medication", "Procedure", "Vaccine", "Life"].forEach(function (kind) {
         
 var button = addText(holder, "button", kind);
         
@@ -894,6 +1192,8 @@ conditions.forEach(function (condition) {
         
 var name = conditionName(condition);
         
+var kind = isDailyLife(condition) ? "Life" : "Diagnosis";
+        
 var ended = condition.abatementDateTime;
         
 var detail = "No longer marked as current";
@@ -902,9 +1202,9 @@ if (isCurrentCondition(condition)) detail = "Still current";
         
 else if (ended) detail = "";
         
-events.push({ date: condition.onsetDateTime || condition.recordedDate, kind: "Diagnosis", title: name, detail: detail });
+events.push({ date: condition.onsetDateTime || condition.recordedDate, kind: kind, title: name, detail: detail, current: isCurrentCondition(condition) });
         
-if (ended) events.push({ date: ended, kind: "Diagnosis", title: name + " ended", detail: "" });
+if (ended) events.push({ date: ended, kind: kind, title: name + " ended", detail: "" });
       
 });
       
@@ -1004,7 +1304,9 @@ title: "Prescribed " + name,
             
 detail: [reasonText(prescription, conditions), prescriptionStatus(prescription)].filter(Boolean).join(" · "),
             
-medication: name
+medication: name,
+            
+current: prescription.status === "active"
           
 };
         
@@ -1069,6 +1371,8 @@ var page = document.getElementById("timeline-years");
 page.textContent = "";
       
 var events = recordEvents.concat(readMyEvents(patientId)).filter(function (event) {
+        
+if (kind === "Still current") return event.current;
         
 return kind === "All" || event.kind === kind;
       
@@ -1263,6 +1567,374 @@ return JSON.parse(localStorage.getItem("my-events-" + patientId) || "[]");
 function saveMyEvents(patientId, events) {
       
 localStorage.setItem("my-events-" + patientId, JSON.stringify(events));
+    
+}
+    
+// The journal's questions. The patient rates the first list from 1 to 5, and
+    
+// ticks any in the second. The second list is based on the social determinants
+    
+// of health: the everyday conditions that affect how healthy people are.
+    
+var RATINGS = [
+      
+{ name: "Sleep", low: "very poor", high: "very good" },
+      
+{ name: "Stress", low: "very low", high: "very high" },
+      
+{ name: "Energy", low: "very low", high: "very high" }
+    
+];
+    
+var FACTORS = [
+      
+"Work or money",
+      
+"Home or neighbourhood",
+      
+"Food",
+      
+"Getting to care or medication",
+      
+"Support from people around me"
+    
+];
+    
+// Requests: nothing. The journal never goes to the server.
+    
+// Reads: the two lists above, and later what the patient fills in.
+    
+// You should see: the check-in form, and any check-ins saved before.
+    
+function setUpJournal(patientId) {
+      
+RATINGS.forEach(addRating);
+      
+FACTORS.forEach(function (factor) {
+        
+addChoice(document.getElementById("factors"), "checkbox", "factor", factor);
+      
+});
+      
+document.getElementById("journal-date").value = today();
+      
+showCheckIns(patientId);
+      
+var form = document.getElementById("journal-form");
+      
+form.addEventListener("submit", function (submit) {
+        
+submit.preventDefault(); // stay on this page
+        
+var checkIn = readForm(form);
+        
+if (!Object.keys(checkIn.ratings).length && !checkIn.factors.length && !checkIn.words) {
+          
+showMessage("journal-message", "Choose a rating, tick a box or write something first.");
+          
+return;
+        
+}
+        
+saveJournal(patientId, readJournal(patientId).concat(checkIn));
+        
+showCheckIns(patientId);
+        
+form.reset();
+        
+document.getElementById("journal-date").value = today();
+        
+showMessage("journal-message", "Saved.");
+      
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: one rating from the list above.
+    
+// You should see: its name, five choices, and what 1 and 5 mean.
+    
+function addRating(rating) {
+      
+var box = addText(document.getElementById("ratings"), "fieldset", "");
+      
+var title = addText(box, "legend", rating.name);
+      
+addText(title, "span", "1 = " + rating.low + ", 5 = " + rating.high).className = "scale";
+      
+["1", "2", "3", "4", "5"].forEach(function (number) { addChoice(box, "radio", rating.name, number); });
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the type of choice, its group name and its text.
+    
+// You should see: one round button (radio) or tick box (checkbox) with a label.
+    
+function addChoice(parent, type, name, text) {
+      
+var label = addText(parent, "label", "");
+      
+var input = document.createElement("input");
+      
+input.type = type;
+      
+input.name = name;
+      
+input.value = text;
+      
+label.append(input, text);
+      
+return input;
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: everything the patient filled in. Every question can be skipped, and
+    
+// a skipped rating is left out instead of being saved as 0.
+    
+// You should see: nothing; it returns one check-in, ready to save.
+    
+function readForm(form) {
+      
+var answers = new FormData(form);
+      
+var ratings = {};
+      
+RATINGS.forEach(function (rating) {
+        
+if (answers.get(rating.name)) ratings[rating.name] = Number(answers.get(rating.name));
+      
+});
+      
+return {
+        
+id: Date.now(),
+        
+date: document.getElementById("journal-date").value,
+        
+ratings: ratings,
+        
+factors: answers.getAll("factor"),
+        
+words: document.getElementById("journal-words").value.trim()
+      
+};
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the saved check-ins.
+    
+// You should see: each one with its date, ratings, ticked boxes and words, newest
+    
+// first. Only what the patient filled in is shown.
+    
+function showCheckIns(patientId) {
+      
+var page = document.getElementById("check-ins");
+      
+page.textContent = "";
+      
+var checkIns = readJournal(patientId);
+      
+if (!checkIns.length) addText(page, "p", "No check-ins yet.");
+      
+checkIns.sort(function (a, b) { return b.date.localeCompare(a.date) || b.id - a.id; });
+      
+checkIns.forEach(function (checkIn) {
+        
+var row = addText(page, "div", "");
+        
+row.className = "day";
+        
+addText(row, "h3", formatDate(checkIn.date));
+        
+var details = addText(row, "div", "");
+        
+RATINGS.forEach(function (rating) {
+          
+var score = checkIn.ratings[rating.name];
+          
+if (score) addText(details, "span", rating.name + " " + score + "/5").className = "score";
+        
+});
+        
+checkIn.factors.forEach(function (factor) { addText(details, "span", factor).className = "factor"; });
+        
+if (checkIn.words) addText(details, "p", checkIn.words).className = "words";
+        
+var remove = addText(addText(details, "div", ""), "button", "Remove");
+        
+remove.className = "remove";
+        
+remove.addEventListener("click", function () {
+          
+saveJournal(patientId, readJournal(patientId).filter(function (one) { return one.id !== checkIn.id; }));
+          
+showCheckIns(patientId);
+        
+});
+      
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the check-ins this patient saved in this browser.
+    
+// You should see: nothing; showCheckIns puts them on the page.
+    
+function readJournal(patientId) {
+      
+return JSON.parse(localStorage.getItem("my-journal-" + patientId) || "[]");
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the full list of check-ins.
+    
+// You should see: the same check-ins the next time you sign in.
+    
+function saveJournal(patientId, checkIns) {
+      
+localStorage.setItem("my-journal-" + patientId, JSON.stringify(checkIns));
+    
+}
+    
+// Requests: nothing. The sandbox has no family history, so the patient adds it.
+    
+// Reads: what the patient fills in.
+    
+// You should see: the new entry under "My family".
+    
+function setUpFamily(patientId) {
+      
+showFamily(patientId);
+      
+var form = document.getElementById("family-form");
+      
+form.addEventListener("submit", function (submit) {
+        
+submit.preventDefault(); // stay on this page
+        
+saveFamily(patientId, readFamily(patientId).concat({
+          
+id: Date.now(),
+          
+relative: document.getElementById("family-relative").value,
+          
+condition: document.getElementById("family-condition").value.trim(),
+          
+age: document.getElementById("family-age").value
+        
+}));
+        
+showFamily(patientId);
+        
+form.reset();
+      
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the saved family history.
+    
+// You should see: each relative once, with their conditions beside them. An
+    
+// empty list says it is not filled in, which is not the same as "no history".
+    
+function showFamily(patientId) {
+      
+var page = document.getElementById("family-list");
+      
+page.textContent = "";
+      
+var entries = readFamily(patientId);
+      
+if (!entries.length) addText(page, "p", "Not filled in yet. This does not mean there is no family history.");
+      
+groupBy(entries, function (entry) { return entry.relative; }).forEach(function (relativeEntries, relative) {
+        
+var row = addText(page, "div", "");
+        
+row.className = "day";
+        
+addText(row, "h3", relative);
+        
+var list = addText(row, "ul", "");
+        
+relativeEntries.forEach(function (entry) {
+          
+var line = addText(list, "li", "");
+          
+addText(line, "strong", entry.condition);
+          
+var detail = addText(line, "span", (entry.age ? "Started at age " + entry.age : "Age not recorded") + " · ");
+          
+detail.className = "detail";
+          
+var remove = addText(detail, "button", "Remove");
+          
+remove.className = "remove";
+          
+remove.addEventListener("click", function () {
+            
+saveFamily(patientId, readFamily(patientId).filter(function (one) { return one.id !== entry.id; }));
+            
+showFamily(patientId);
+          
+});
+        
+});
+      
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the family history this patient saved in this browser.
+    
+// You should see: nothing; showFamily puts it on the page.
+    
+function readFamily(patientId) {
+      
+return JSON.parse(localStorage.getItem("my-family-" + patientId) || "[]");
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the full list of family history entries.
+    
+// You should see: the same entries the next time you sign in.
+    
+function saveFamily(patientId, entries) {
+      
+localStorage.setItem("my-family-" + patientId, JSON.stringify(entries));
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the date on this computer.
+    
+// You should see: today's date already filled in, written like 2026-12-25.
+    
+function today() {
+      
+return new Date().toLocaleDateString("en-CA");
     
 }
     
