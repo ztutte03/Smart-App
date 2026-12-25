@@ -50,6 +50,26 @@ dd { margin: 0; font-weight: 600; }
     
 .pills li { background: #fbe9e7; border-radius: 1rem; padding: 0.2rem 0.8rem; }
     
+#recent-since { margin: 0 0 0.7rem; }
+    
+.stop-details { clear: both; }
+    
+.stop-details label { float: none; display: block; }
+    
+.stop-details input { display: block; box-sizing: border-box; padding: 0.4rem; }
+    
+.stop-details input[type="text"] { width: 100%; }
+    
+.label.high-risk { background: #b3261e; color: #fff; }
+    
+.measured { font-weight: normal; color: #4a4a4a; font-size: 0.9rem; }
+    
+.tracker { display: flex; gap: 0.6rem; margin-bottom: 0.6rem; }
+    
+.tracker label { flex: 1; min-width: 0; }
+    
+.tracker input { display: block; box-sizing: border-box; width: 100%; padding: 0.4rem; font: inherit; }
+    
 .lines { list-style: none; margin: 0; padding: 0; }
     
 .lines li { border-top: 1px solid #d5dbe1; padding: 0.5rem 0; }
@@ -201,8 +221,24 @@ form button { margin-top: 1rem; padding: 0.5rem 1rem; background: #0b5394; color
 <dt>Birth date</dt><dd id="birth-date"></dd>
             
 <dt>Age</dt><dd id="age"></dd>
+            
+<dt>Height</dt><dd id="height">Loading…</dd>
+            
+<dt>Weight</dt><dd id="weight">Loading…</dd>
+            
+<dt id="smoking-label" hidden>Smoking</dt><dd id="smoking" hidden></dd>
           
 </dl>
+        
+</div>
+        
+<div class="card">
+          
+<h2>Allergies</h2>
+          
+<p id="allergies-message" role="status"></p>
+          
+<ul id="allergies" class="lines"></ul>
         
 </div>
         
@@ -255,6 +291,18 @@ form button { margin-top: 1rem; padding: 0.5rem 1rem; background: #0b5394; color
 <tbody id="results"></tbody>
           
 </table>
+        
+</div>
+        
+<div class="card">
+          
+<h2>Recent health changes</h2>
+          
+<p id="recent-since" class="note"></p>
+          
+<p id="recent-message" role="status"></p>
+          
+<div id="recent"></div>
         
 </div>
       
@@ -332,6 +380,14 @@ form button { margin-top: 1rem; padding: 0.5rem 1rem; background: #0b5394; color
           
 <div id="factors"></div>
           
+<h2>Track anything you like</h2>
+          
+<div id="trackers"></div>
+          
+<button type="button" id="add-tracker" class="remove">+ Track something else</button>
+          
+<datalist id="tracker-names"></datalist>
+          
 <h2><label for="journal-words">Write anything</label></h2>
           
 <textarea id="journal-words" placeholder="Whatever is on your mind"></textarea>
@@ -353,6 +409,14 @@ form button { margin-top: 1rem; padding: 0.5rem 1rem; background: #0b5394; color
 <p id="medication-saved" role="status"></p>
           
 <p class="note">Answers save by themselves. They stay in this browser and do not change your medical record. Talk to your doctor or pharmacist before you stop or change a medication.</p>
+        
+</div>
+        
+<div id="my-trackers" class="card" hidden>
+          
+<h2>My trackers</h2>
+          
+<ul id="tracker-history" class="lines"></ul>
         
 </div>
         
@@ -468,6 +532,10 @@ var LOINC = {
       
 height: ["8302-2"],
       
+weight: ["29463-7"],
+      
+smoking: ["72166-2"],
+      
 bloodPressure: ["85354-9", "55284-4"], // one reading that holds both numbers below
       
 systolic: ["8480-6"],
@@ -479,6 +547,10 @@ hdl: ["2085-9"],
 ldl: ["13457-7", "18262-6"]
     
 };
+    
+// SNOMED codes that mean "smokes now": every day, some days, smoker, heavy, light.
+    
+var SMOKES_NOW = ["449868002", "428041000124106", "77176002", "428071000124103", "428061000124105"];
     
 // After sign-in, the sandbox sends the browser back here with a code in the URL.
     
@@ -501,6 +573,40 @@ showLoading(false);
 if (cameBackFromAuth) showError("Sign-in did not finish. Please try again. (" + errorText(error) + ")");
     
 });
+    
+// What the page knows about the signed-in patient. Several parts of the page use
+    
+// the same facts, so they are kept in one place.
+    
+var story = {
+      
+patientId: "",
+      
+medications: [],   // names of the medications the record lists as current
+      
+recordEvents: [],  // everything in the record that belongs in the Timeline
+      
+filter: "All"      // the Timeline filter that is switched on
+    
+};
+    
+// Requests: nothing.
+    
+// Reads: the facts above, plus what the patient has added.
+    
+// You should see: the medication list, the Timeline and the recent changes, all
+    
+// up to date after the patient changes something.
+    
+function refresh() {
+      
+showMedicationList();
+      
+showTimeline();
+      
+showRecentChanges();
+    
+}
     
 // Make each tab button open its own section.
     
@@ -548,7 +654,7 @@ location.href = "./";
     
 });
     
-// Requests: the signed-in patient first, then conditions, medications, results,
+// Requests: the signed-in patient first, then allergies, conditions, medications, results,
     
 // visits (Encounter), procedures and vaccines (Immunization).
     
@@ -576,6 +682,8 @@ showLoading(false);
       
 }
       
+story.patientId = client.patient.id;
+      
 setUpJournal(client.patient.id);
       
 setUpFamily(client.patient.id);
@@ -588,17 +696,19 @@ var conditions = loadAll(client, "Condition");
       
 var prescriptions = loadAll(client, "MedicationRequest");
       
+loadSection("allergies-message", loadAll(client, "AllergyIntolerance"), showAllergies);
+      
 loadSection("conditions-message", conditions, showConditions);
       
 loadSection("daily-life-message", conditions, showDailyLife);
       
-loadSection("medications-message", prescriptions, function (items) {
-        
-showMedications(items, client.patient.id);
+loadSection("medications-message", prescriptions, showMedications);
       
-});
+var observations = loadObservations(client);
       
-loadSection("results-message", loadObservations(client), showResults);
+observations.then(showBasics, showBasicsError);
+      
+loadSection("results-message", observations, showResults);
       
 loadTimeline([
         
@@ -612,7 +722,7 @@ loadTimeline([
         
 { name: "medications", request: prescriptions, toEvents: medicationEvents }
       
-], client.patient.id);
+]);
     
 }
     
@@ -709,6 +819,60 @@ document.getElementById("gender").textContent = patient.gender || "Not recorded"
 document.getElementById("birth-date").textContent = formatDate(patient.birthDate) || "Not recorded";
       
 document.getElementById("age").textContent = formatAge(patient.birthDate);
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: code, clinicalStatus, verificationStatus, criticality and reaction from
+    
+// each AllergyIntolerance.
+    
+// You should see: each current allergy and the reaction it caused, with the high
+    
+// risk ones first. An empty list only means nothing is written in the record, so
+    
+// the page never says "no allergies".
+    
+function showAllergies(allergies) {
+      
+var current = allergies.filter(function (allergy) {
+        
+return !hasCode(allergy.clinicalStatus, ["inactive", "resolved"]) && !hasCode(allergy.verificationStatus, ["refuted"]);
+      
+});
+      
+if (!current.length) {
+        
+showMessage("allergies-message", emptyText(allergies) + (allergies.length ? "" : ". This does not mean there are no allergies."));
+        
+return;
+      
+}
+      
+current.sort(function (a, b) { return (b.criticality === "high") - (a.criticality === "high"); });
+      
+current.forEach(function (allergy) {
+        
+var line = addText(document.getElementById("allergies"), "li", "");
+        
+if (allergy.criticality === "high") addText(line, "span", "High risk").className = "label high-risk";
+        
+var name = codeText(allergy.code) || "Name not recorded";
+        
+addText(line, "strong", name);
+        
+if (/^no known/i.test(name)) return; // the record itself says "No known ...", so there is no reaction to show
+        
+var reactions = (allergy.reaction || []).flatMap(function (reaction) { return (reaction.manifestation || []).map(codeText); }).filter(Boolean);
+        
+var detail = "Reaction: " + (reactions.join(", ") || "not recorded");
+        
+if (hasCode(allergy.verificationStatus, ["unconfirmed"])) detail += " · Not confirmed yet";
+        
+addText(line, "span", detail).className = "detail";
+      
+});
     
 }
     
@@ -862,7 +1026,7 @@ return hasCode(condition.clinicalStatus, ["active", "recurrence", "relapse"]);
     
 // You should see: the list in the Overview, and the questions in My Journal.
     
-function showMedications(prescriptions, patientId) {
+function showMedications(prescriptions) {
       
 var current = prescriptions.filter(function (prescription) { return prescription.status === "active"; });
       
@@ -874,17 +1038,13 @@ return;
       
 }
       
-var names = uniqueNames(current, medicationName);
-      
-showMedicationList(names, patientId);
+story.medications = uniqueNames(current, medicationName);
       
 document.getElementById("medication-check").hidden = false;
       
-names.forEach(function (name, index) {
-        
-addMedicationQuestion(name, "medication-" + index, names, patientId);
+showMedicationQuestions();
       
-});
+refresh();
     
 }
     
@@ -892,19 +1052,23 @@ addMedicationQuestion(name, "medication-" + index, names, patientId);
     
 // Reads: the medication names, the patient's answers, and the day they last answered.
     
-// You should see: each medication in the Overview with the patient's answer below
+// You should see: the current medications in the Overview. One the patient has
     
-// it, so one they have stopped does not look like one they still take.
+// stopped is not in this list. It moves to "Recent health changes".
     
-function showMedicationList(names, patientId) {
+function showMedicationList() {
+      
+if (!story.medications.length) return;
       
 var list = document.getElementById("medications");
       
-var answers = readAnswers(patientId);
+var answers = readAnswers(story.patientId);
       
 list.textContent = "";
       
-names.forEach(function (name) {
+var taking = story.medications.filter(function (name) { return answers[name] !== "Stopped"; });
+      
+taking.forEach(function (name) {
         
 var line = addText(list, "li", "");
         
@@ -914,13 +1078,33 @@ addText(line, "span", answers[name] ? "You said: " + answers[name].toLowerCase()
       
 });
       
-var checked = localStorage.getItem("medication-checked-" + patientId);
+showMessage("medications-message", taking.length ? "" : "None. You said you stopped every medication your record lists.");
       
-document.getElementById("medications-updated").textContent = checked
+var stopped = story.medications.length - taking.length;
+      
+var checked = localStorage.getItem("medication-checked-" + story.patientId);
+      
+document.getElementById("medications-updated").textContent = (checked
         
 ? "Last updated by you: " + formatDate(checked)
         
-: "Last updated by you: not yet. Go to My Journal to say which ones you still take.";
+: "Last updated by you: not yet. Go to My Journal to say which ones you still take.")
+        + 
+(stopped ? " · " + stopped + " stopped, see Recent health changes" : "");
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the names of the current medications.
+    
+// You should see: one question for each of them in My Journal.
+    
+function showMedicationQuestions() {
+      
+document.getElementById("medication-questions").textContent = "";
+      
+story.medications.forEach(function (name, index) { addMedicationQuestion(name, "medication-" + index); });
     
 }
     
@@ -928,11 +1112,11 @@ document.getElementById("medications-updated").textContent = checked
     
 // Reads: the answer saved earlier for this medication, if there is one.
     
-// You should see: the medication name in My Journal, with Still taking, Stopped
+// You should see: the medication name, with Still taking, Stopped and Not sure.
     
-// and Not sure. Nothing is chosen until the patient chooses.
+// Nothing is chosen until the patient chooses. "Stopped" also asks when and why.
     
-function addMedicationQuestion(name, groupName, names, patientId) {
+function addMedicationQuestion(name, groupName) {
       
 var box = addText(document.getElementById("medication-questions"), "fieldset", "");
       
@@ -942,17 +1126,131 @@ addText(box, "legend", name);
         
 var button = addChoice(box, "radio", groupName, choice);
         
-button.checked = readAnswers(patientId)[name] === choice;
+button.checked = readAnswers(story.patientId)[name] === choice;
         
 button.addEventListener("change", function () {
           
-saveAnswer(patientId, name, choice);
+saveAnswer(story.patientId, name, choice);
           
-showMedicationList(names, patientId);
+if (choice === "Stopped") saveStop(name, date.value, why.value);
+          
+details.hidden = choice !== "Stopped";
           
 showMessage("medication-saved", "Saved.");
+          
+refresh();
         
 });
+      
+});
+      
+var stop = readStops()[name] || {};
+      
+var details = addText(box, "div", "");
+      
+details.className = "stop-details";
+      
+details.hidden = readAnswers(story.patientId)[name] !== "Stopped";
+      
+var date = addInput(details, "When did you stop? (your best guess is fine)", "date", stop.date || today());
+      
+var why = addInput(details, "Why? (optional)", "text", stop.why || "");
+      
+details.addEventListener("change", function () {
+        
+saveStop(name, date.value, why.value);
+        
+showMessage("medication-saved", "Saved.");
+        
+refresh();
+      
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the label, type and starting value it is given.
+    
+// You should see: one labelled box to type in.
+    
+function addInput(parent, text, type, value) {
+      
+var label = addText(parent, "label", text);
+      
+var input = document.createElement("input");
+      
+input.type = type;
+      
+input.value = value;
+      
+label.appendChild(input);
+      
+return input;
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: when and why each medication was stopped, as the patient told us.
+    
+// You should see: nothing; stopEvents uses it.
+    
+function readStops() {
+      
+return JSON.parse(localStorage.getItem("medication-stops-" + story.patientId) || "{}");
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the date and reason for one medication.
+    
+// You should see: the same date and reason the next time you sign in.
+    
+function saveStop(name, date, why) {
+      
+var stops = readStops();
+      
+stops[name] = { date: date, why: why.trim() };
+      
+localStorage.setItem("medication-stops-" + story.patientId, JSON.stringify(stops));
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the medications the patient marked as stopped.
+    
+// You should see: "Stopped taking ..." in the Timeline and in Recent health changes.
+    
+// The record still says these are current, so the page points that out.
+    
+function stopEvents() {
+      
+var answers = readAnswers(story.patientId);
+      
+var stops = readStops();
+      
+return story.medications.filter(function (name) { return answers[name] === "Stopped"; }).map(function (name) {
+        
+var stop = stops[name] || {};
+        
+return {
+          
+mine: true,
+          
+stoppedMedication: name,
+          
+kind: "Medication",
+          
+date: stop.date || localStorage.getItem("medication-checked-" + story.patientId),
+          
+title: "Stopped taking " + name,
+          
+detail: (stop.why ? "Why: " + stop.why : "Reason not given") + " · The medical record still lists it as current"
+        
+};
       
 });
     
@@ -1076,35 +1374,37 @@ return text.replace(/ \((disorder|finding|procedure|situation)\)$/, "");
     
 // which part is missing, so a gap is never mistaken for "nothing happened".
     
-async function loadTimeline(parts, patientId) {
+async function loadTimeline(parts) {
       
 showMessage("timeline-message", "Loading…");
+      
+showMessage("recent-message", "Loading…");
       
 var answers = await Promise.allSettled(parts.map(function (part) { return part.request; }));
       
 var conditions = answers[0].value || []; // used to look up why something was done
       
-var recordEvents = [];
-      
 var missing = [];
       
 answers.forEach(function (answer, index) {
         
-if (answer.status === "fulfilled") recordEvents = recordEvents.concat(parts[index].toEvents(answer.value, conditions));
+if (answer.status === "fulfilled") story.recordEvents = story.recordEvents.concat(parts[index].toEvents(answer.value, conditions));
         
 else missing.push(parts[index].name);
       
 });
       
-if (missing.length) showMessage("timeline-message", "We could not load your " + missing.join(", ") + ". This timeline is not complete.");
+var warning = missing.length ? "We could not load your " + missing.join(", ") + ". This list is not complete." : "";
       
-else showMessage("timeline-message", recordEvents.length ? "" : "Your record has nothing to show here.");
+showMessage("timeline-message", warning);
       
-showTimeline(recordEvents, patientId, "All");
+showMessage("recent-message", warning);
       
-setUpFilters(recordEvents, patientId);
+setUpFilters();
       
-setUpChangeForm(recordEvents, patientId);
+setUpChangeForm();
+      
+refresh();
     
 }
     
@@ -1116,7 +1416,7 @@ setUpChangeForm(recordEvents, patientId);
     
 // everything again with "All".
     
-function setUpFilters(recordEvents, patientId) {
+function setUpFilters() {
       
 var holder = document.getElementById("timeline-filters");
       
@@ -1136,7 +1436,9 @@ other.setAttribute("aria-pressed", other === button);
           
 });
           
-showTimeline(recordEvents, patientId, kind);
+story.filter = kind;
+          
+showTimeline();
         
 });
       
@@ -1364,25 +1666,21 @@ return reason ? "For: " + reason : "";
     
 // open; click an older year to open it. Events with no date go at the end.
     
-function showTimeline(recordEvents, patientId, kind) {
+function showTimeline() {
       
 var page = document.getElementById("timeline-years");
       
 page.textContent = "";
       
-var events = recordEvents.concat(readMyEvents(patientId)).filter(function (event) {
+var events = allEvents().filter(function (event) {
         
-if (kind === "Still current") return event.current;
+if (story.filter === "Still current") return event.current && !isStopped(event.medication);
         
-return kind === "All" || event.kind === kind;
+return story.filter === "All" || event.kind === story.filter;
       
 });
       
 if (!events.length) addText(page, "p", "Nothing to show.");
-      
-// FHIR dates are written year-month-day, so sorting them as text puts them in order.
-      
-events.sort(function (a, b) { return dayOf(b).localeCompare(dayOf(a)); });
       
 var years = groupBy(events, function (event) { return dayOf(event).slice(0, 4) || "Date not recorded"; });
       
@@ -1392,25 +1690,119 @@ var card = addText(page, "details", "");
         
 card.className = "card year";
         
-card.open = index < 2 || kind !== "All" || yearEvents.some(function (event) { return event.mine; });
+card.open = index < 2 || story.filter !== "All" || yearEvents.some(function (event) { return event.mine; });
         
 var title = addText(card, "summary", year);
         
 addText(title, "span", yearEvents.length + (yearEvents.length === 1 ? " entry" : " entries")).className = "count";
         
-groupBy(yearEvents, dayOf).forEach(function (dayEvents, day) {
-          
-var row = addText(card, "div", "");
-          
-row.className = "day";
-          
-addText(row, "h3", formatDate(day).replace(", " + year, ""));
-          
-var list = addText(row, "ul", "");
-          
-dayEvents.forEach(function (event) { addEvent(list, event, recordEvents, patientId, kind); });
-        
+addDays(card, yearEvents, function (day) { return formatDate(day).replace(", " + year, ""); });
+      
 });
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the same events as the Timeline.
+    
+// You should see: at the bottom of the Overview, the medical changes since the
+    
+// last visit, or in the past 2 months if the last visit was more recent than that.
+    
+// Visits and "Life" items are left out. A medication the patient stopped always
+    
+// shows here while the record still lists it, however long ago they stopped it.
+    
+function showRecentChanges() {
+      
+var twoMonthsAgo = new Date();
+      
+twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
+      
+var start = toDay(twoMonthsAgo);
+      
+var lastVisit = allEvents().find(function (event) { return event.kind === "Visit" && dayOf(event) && dayOf(event) <= today(); });
+      
+var useLastVisit = lastVisit && dayOf(lastVisit) < start;
+      
+if (useLastVisit) start = dayOf(lastVisit);
+      
+document.getElementById("recent-since").textContent = useLastVisit
+        
+? "Since the last visit on " + formatDate(start)
+        
+: "In the past 2 months, since " + formatDate(start);
+      
+var changes = allEvents().filter(function (event) {
+        
+if (event.stoppedMedication) return true;
+        
+return !["Visit", "Life"].includes(event.kind) && dayOf(event) >= start;
+      
+});
+      
+var page = document.getElementById("recent");
+      
+page.textContent = "";
+      
+if (!changes.length) addText(page, "p", "No changes recorded.");
+      
+addDays(page, changes, formatDate);
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the events from the record, the ones the patient added, and the
+    
+// medications they stopped.
+    
+// You should see: nothing; it returns one list, newest first. FHIR dates are written
+    
+// year-month-day, so sorting them as text puts them in order.
+    
+function allEvents() {
+      
+return story.recordEvents
+        
+.concat(readMyEvents(story.patientId), stopEvents())
+        
+.sort(function (a, b) { return dayOf(b).localeCompare(dayOf(a)); });
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: a medication name.
+    
+// You should see: nothing; it answers true if the patient said they stopped it.
+    
+function isStopped(medication) {
+      
+return readAnswers(story.patientId)[medication] === "Stopped";
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: a list of events, and a function that writes the date.
+    
+// You should see: one row for each day, with everything from that day beside it.
+    
+function addDays(parent, events, writeDate) {
+      
+groupBy(events, dayOf).forEach(function (dayEvents, day) {
+        
+var row = addText(parent, "div", "");
+        
+row.className = "day";
+        
+addText(row, "h3", day ? writeDate(day) : "Date not recorded");
+        
+var list = addText(row, "ul", "");
+        
+dayEvents.forEach(function (event) { addEvent(list, event); });
       
 });
     
@@ -1424,7 +1816,7 @@ dayEvents.forEach(function (event) { addEvent(list, event, recordEvents, patient
     
 // patient added say "Added by you" and can be removed.
     
-function addEvent(list, event, recordEvents, patientId, kind) {
+function addEvent(list, event) {
       
 var line = addText(list, "li", "");
       
@@ -1446,13 +1838,33 @@ var remove = addText(mine, "button", "Remove");
       
 remove.className = "remove";
       
-remove.addEventListener("click", function () {
-        
-saveMyEvents(patientId, readMyEvents(patientId).filter(function (one) { return one.id !== event.id; }));
-        
-showTimeline(recordEvents, patientId, kind);
+remove.addEventListener("click", function () { removeMyEvent(event); });
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: an event the patient added.
+    
+// You should see: the event disappear. Removing "Stopped taking ..." also clears
+    
+// that answer in My Journal, so the medication is back in the current list.
+    
+function removeMyEvent(event) {
       
-});
+if (event.stoppedMedication) {
+        
+saveAnswer(story.patientId, event.stoppedMedication, undefined);
+        
+showMedicationQuestions();
+      
+} else {
+        
+saveMyEvents(story.patientId, readMyEvents(story.patientId).filter(function (one) { return one.id !== event.id; }));
+      
+}
+      
+refresh();
     
 }
     
@@ -1500,9 +1912,9 @@ return text.charAt(0).toUpperCase() + text.slice(1);
     
 // You should see: the new entry in the timeline, marked "Added by you".
     
-function setUpChangeForm(recordEvents, patientId) {
+function setUpChangeForm() {
       
-var names = recordEvents.map(function (event) { return event.medication; }).filter(Boolean);
+var names = story.recordEvents.map(function (event) { return event.medication; }).filter(Boolean);
       
 new Set(names).forEach(function (name) {
         
@@ -1516,25 +1928,45 @@ form.addEventListener("submit", function (submit) {
         
 submit.preventDefault(); // stay on this page
         
+var action = document.getElementById("change-action").value;
+        
+var medication = document.getElementById("change-medication").value.trim();
+        
+var date = document.getElementById("change-date").value;
+        
 var reason = document.getElementById("change-reason").value.trim();
         
-var newEvent = {
+if (action === "Stopped taking" && story.medications.includes(medication)) {
           
+// The same as choosing "Stopped" in My Journal, so save it there.
+          
+saveAnswer(story.patientId, medication, "Stopped");
+          
+saveStop(medication, date, reason);
+          
+showMedicationQuestions();
+        
+} else {
+          
+saveMyEvents(story.patientId, readMyEvents(story.patientId).concat({
+            
 id: Date.now(),
-          
+            
 mine: true,
-          
+            
 kind: "Medication",
-          
-date: document.getElementById("change-date").value,
-          
-title: document.getElementById("change-action").value + " " + document.getElementById("change-medication").value.trim(),
-          
+            
+date: date,
+            
+title: action + " " + medication,
+            
 detail: reason ? "Why: " + reason : ""
+          
+}));
         
-};
+}
         
-saveMyEvents(patientId, readMyEvents(patientId).concat(newEvent));
+refresh();
         
 // Go back to "All" so the new entry is always visible.
         
@@ -1618,6 +2050,10 @@ addChoice(document.getElementById("factors"), "checkbox", "factor", factor);
       
 document.getElementById("journal-date").value = today();
       
+addTracker();
+      
+document.getElementById("add-tracker").addEventListener("click", addTracker);
+      
 showCheckIns(patientId);
       
 var form = document.getElementById("journal-form");
@@ -1628,9 +2064,17 @@ submit.preventDefault(); // stay on this page
         
 var checkIn = readForm(form);
         
-if (!Object.keys(checkIn.ratings).length && !checkIn.factors.length && !checkIn.words) {
+if (checkIn.tracked.some(function (one) { return !one.name || !one.value; })) {
           
-showMessage("journal-message", "Choose a rating, tick a box or write something first.");
+showMessage("journal-message", "For each thing you track, fill in both what it is and the amount.");
+          
+return;
+        
+}
+        
+if (!Object.keys(checkIn.ratings).length && !checkIn.factors.length && !checkIn.tracked.length && !checkIn.words) {
+          
+showMessage("journal-message", "Choose a rating, tick a box, track or write something first.");
           
 return;
         
@@ -1641,6 +2085,10 @@ saveJournal(patientId, readJournal(patientId).concat(checkIn));
 showCheckIns(patientId);
         
 form.reset();
+        
+document.getElementById("trackers").textContent = "";
+        
+addTracker();
         
 document.getElementById("journal-date").value = today();
         
@@ -1665,6 +2113,92 @@ var title = addText(box, "legend", rating.name);
 addText(title, "span", "1 = " + rating.low + ", 5 = " + rating.high).className = "scale";
       
 ["1", "2", "3", "4", "5"].forEach(function (number) { addChoice(box, "radio", rating.name, number); });
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: nothing yet; the patient decides what to track.
+    
+// You should see: two empty boxes, one for what it is and one for the amount.
+    
+function addTracker() {
+      
+var row = addText(document.getElementById("trackers"), "div", "");
+      
+row.className = "tracker";
+      
+var name = addInput(row, "What", "text", "");
+      
+name.placeholder = "Blood sugar";
+      
+name.setAttribute("list", "tracker-names"); // suggests names used before
+      
+addInput(row, "Amount", "text", "").placeholder = "5.8 mmol/L";
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the boxes in "Track anything you like". Empty rows are skipped.
+    
+// You should see: nothing; it returns a list such as [{ name: "Blood sugar", value: "5.8 mmol/L" }].
+    
+function readTrackers() {
+      
+return Array.from(document.querySelectorAll("#trackers .tracker")).map(function (row) {
+        
+var boxes = row.querySelectorAll("input");
+        
+return { name: boxes[0].value.trim(), value: boxes[1].value.trim() };
+      
+}).filter(function (one) { return one.name || one.value; });
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: everything the patient has tracked in their check-ins, newest first.
+    
+// You should see: each thing once, with its last five amounts and dates, so it is
+    
+// easy to see how it is changing. The amounts are the patient's own, not the record's.
+    
+function showTrackers(checkIns) {
+      
+var entries = checkIns.flatMap(function (checkIn) {
+        
+return (checkIn.tracked || []).map(function (one) { return { name: one.name, value: one.value, date: checkIn.date }; });
+      
+});
+      
+var list = document.getElementById("tracker-history");
+      
+var names = document.getElementById("tracker-names");
+      
+list.textContent = "";
+      
+names.textContent = "";
+      
+document.getElementById("my-trackers").hidden = !entries.length;
+      
+// "Blood sugar" and "blood sugar" count as the same thing.
+      
+groupBy(entries, function (entry) { return entry.name.toLowerCase(); }).forEach(function (group) {
+        
+var line = addText(list, "li", "");
+        
+addText(line, "strong", group[0].name);
+        
+group.slice(0, 5).forEach(function (entry) {
+          
+addText(line, "span", formatDate(entry.date) + ": " + entry.value).className = "detail";
+        
+});
+        
+addText(names, "option", "").value = group[0].name;
+      
+});
     
 }
     
@@ -1722,6 +2256,8 @@ ratings: ratings,
         
 factors: answers.getAll("factor"),
         
+tracked: readTrackers(),
+        
 words: document.getElementById("journal-words").value.trim()
       
 };
@@ -1748,6 +2284,8 @@ if (!checkIns.length) addText(page, "p", "No check-ins yet.");
       
 checkIns.sort(function (a, b) { return b.date.localeCompare(a.date) || b.id - a.id; });
       
+showTrackers(checkIns);
+      
 checkIns.forEach(function (checkIn) {
         
 var row = addText(page, "div", "");
@@ -1767,6 +2305,8 @@ if (score) addText(details, "span", rating.name + " " + score + "/5").className 
 });
         
 checkIn.factors.forEach(function (factor) { addText(details, "span", factor).className = "factor"; });
+        
+(checkIn.tracked || []).forEach(function (one) { addText(details, "span", one.name + ": " + one.value).className = "score"; });
         
 if (checkIn.words) addText(details, "p", checkIn.words).className = "words";
         
@@ -1934,7 +2474,19 @@ localStorage.setItem("my-family-" + patientId, JSON.stringify(entries));
     
 function today() {
       
-return new Date().toLocaleDateString("en-CA");
+return toDay(new Date());
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: a date.
+    
+// You should see: nothing; it returns that date written like 2026-12-25.
+    
+function toDay(date) {
+      
+return date.toLocaleDateString("en-CA");
     
 }
     
@@ -1970,6 +2522,54 @@ return node;
     
 // Requests: nothing.
     
+// Reads: the newest height, weight and smoking status.
+    
+// You should see: height and weight in "About me", with the date they were measured.
+    
+// Smoking only appears if the record says the patient smokes now.
+    
+function showBasics(observations) {
+      
+["height", "weight"].forEach(function (name) {
+        
+var result = singleResult(observations, LOINC[name]);
+        
+var place = document.getElementById(name);
+        
+place.textContent = result.text || "Not recorded";
+        
+if (result.text && result.date) addText(place, "span", " (" + formatDate(result.date) + ")").className = "measured";
+      
+});
+      
+var smoking = findNewest(observations, LOINC.smoking);
+      
+if (!smoking || !hasCode(smoking.valueCodeableConcept, SMOKES_NOW)) return;
+      
+document.getElementById("smoking").textContent = codeText(smoking.valueCodeableConcept) || "Yes";
+      
+document.getElementById("smoking").hidden = false;
+      
+document.getElementById("smoking-label").hidden = false;
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: nothing. It runs when the request for results fails.
+    
+// You should see: "Could not load right now" beside height and weight.
+    
+function showBasicsError() {
+      
+document.getElementById("height").textContent = "Could not load right now";
+      
+document.getElementById("weight").textContent = "Could not load right now";
+    
+}
+    
+// Requests: nothing.
+    
 // Reads: the list of Observations.
     
 // You should see: four rows, or one sentence if the list is empty.
@@ -1986,8 +2586,6 @@ return;
       
 document.getElementById("results-table").hidden = false;
       
-addRow("Height", singleResult(observations, LOINC.height));
-      
 addRow("Blood pressure", bloodPressureResult(observations));
       
 addRow("HDL", singleResult(observations, LOINC.hdl));
@@ -2000,7 +2598,7 @@ addRow("LDL", singleResult(observations, LOINC.ldl));
     
 // Reads: the text and date worked out for one result.
     
-// You should see: one table row, such as "Height | 170 cm | March 3, 2026".
+// You should see: one table row, such as "HDL | 60 mg/dL | March 3, 2026".
     
 function addRow(label, result) {
       
@@ -2024,7 +2622,7 @@ row.insertCell().textContent = (result.text && formatDate(result.date)) || "Not 
     
 // Reads: valueQuantity (number and unit) from the newest result with one of these codes.
     
-// You should see: text such as "170 cm", used for height, HDL and LDL.
+// You should see: text such as "170 cm", used for height, weight, HDL and LDL.
     
 function singleResult(observations, codes) {
       
