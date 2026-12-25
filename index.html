@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My health record | SMART Patient App</title>
+  <title>My Health Story</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
     body { font-family: system-ui, sans-serif; font-size: 1.05rem; line-height: 1.5; color: #1a1a1a; margin: 2rem auto; max-width: 40rem; padding: 0 1rem; }
@@ -15,63 +15,102 @@
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: left; vertical-align: top; padding: 0.6rem 0.5rem 0.6rem 0; border-bottom: 1px solid #bbb; }
     thead th { color: #444; font-weight: normal; }
+    nav { display: flex; gap: 0.5rem; border-bottom: 1px solid #999; }
+    nav button { font: inherit; color: inherit; background: none; border: 0; border-bottom: 4px solid transparent; padding: 0.6rem 0.5rem; cursor: pointer; }
+    nav button[aria-current="page"] { border-bottom-color: #0b5394; font-weight: bold; }
+    fieldset { border: 1px solid #bbb; border-radius: 0.4rem; margin: 0 0 0.8rem; padding: 0.5rem 0.9rem 0.7rem; }
+    legend { font-weight: 600; padding: 0 0.3rem; }
+    label { display: inline-block; margin-right: 1.2rem; padding: 0.3rem 0; }
+    .note { color: #444; font-size: 0.95rem; }
     a { color: #0b5394; }
     .error { color: #8a1f1f; }
   </style>
 </head>
 <body>
   <main>
-    <h1>My health record</h1>
- 
+    <h1>My Health Story</h1>
+
     <section id="signed-out">
-      <p>Sign in as the patient to see your details and recent results.</p>
+      <p>Sign in as the patient to see your health record as a story you can follow.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
       </ul>
     </section>
- 
+
     <p id="loading" role="status" hidden>Loading your record…</p>
     <p id="error" class="error" role="alert" hidden></p>
- 
+
     <section id="record" hidden>
-      <h2>About me</h2>
-      <dl>
-        <dt>Name</dt><dd id="name"></dd>
-        <dt>Gender</dt><dd id="gender"></dd>
-        <dt>Birth date</dt><dd id="birth-date"></dd>
-        <dt>Age</dt><dd id="age"></dd>
-      </dl>
- 
-      <h2>Recent results</h2>
-      <p id="results-message" role="status"></p>
-      <table id="results-table" hidden>
-        <thead>
-          <tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Date</th></tr>
-        </thead>
-        <tbody id="results"></tbody>
-      </table>
- 
+      <!-- Each button's data-tab is the id of the section it opens. -->
+      <nav aria-label="My Health Story">
+        <button type="button" data-tab="overview">Overview</button>
+        <button type="button" data-tab="timeline">Timeline</button>
+        <button type="button" data-tab="journal">My Journal</button>
+      </nav>
+
+      <section id="overview">
+        <h2>About me</h2>
+        <dl>
+          <dt>Name</dt><dd id="name"></dd>
+          <dt>Gender</dt><dd id="gender"></dd>
+          <dt>Birth date</dt><dd id="birth-date"></dd>
+          <dt>Age</dt><dd id="age"></dd>
+        </dl>
+
+        <h2>Current conditions</h2>
+        <p id="conditions-message" role="status"></p>
+        <ul id="conditions"></ul>
+
+        <h2>Current medications</h2>
+        <p id="medications-message" role="status"></p>
+        <div id="medication-check" hidden>
+          <p>Your record lists these as current. Are you still taking them?</p>
+          <div id="medications"></div>
+          <p class="note">Your answers are saved only in this browser. They do not change your medical record. Talk to your doctor or pharmacist before you stop or change a medication.</p>
+        </div>
+
+        <h2>Recent results</h2>
+        <p id="results-message" role="status"></p>
+        <table id="results-table" hidden>
+          <thead>
+            <tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Date</th></tr>
+          </thead>
+          <tbody id="results"></tbody>
+        </table>
+      </section>
+
+      <section id="timeline" hidden>
+        <h2>Timeline</h2>
+        <p>Coming soon</p>
+      </section>
+
+      <section id="journal" hidden>
+        <h2>My Journal</h2>
+        <p>Coming soon</p>
+      </section>
+
       <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
   </main>
   <script>
     // LOINC is the standard code list for tests and measurements.
-    // These codes tell the server exactly which results we want.
+    // These codes tell the server exactly which results we want. Blood pressure
+    // and LDL have two codes each, because sample patients use either one.
     var LOINC = {
-      height: "8302-2",
-      bloodPressure: "85354-9", // one reading that holds both numbers below
-      systolic: "8480-6",
-      diastolic: "8462-4",
-      hdl: "2085-9",
-      ldl: "13457-7"
+      height: ["8302-2"],
+      bloodPressure: ["85354-9", "55284-4"], // one reading that holds both numbers below
+      systolic: ["8480-6"],
+      diastolic: ["8462-4"],
+      hdl: ["2085-9"],
+      ldl: ["13457-7", "18262-6"]
     };
- 
+
     // After sign-in, the sandbox sends the browser back here with a code in the URL.
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     if (cameBackFromAuth) showLoading(true);
- 
+
     // ready() finishes sign-in: it trades the code for an access token and gives
     // us a client that can make authorized requests. If nobody has signed in, it
     // fails, and the page just keeps showing the sign-in link.
@@ -79,17 +118,36 @@
       showLoading(false);
       if (cameBackFromAuth) showError("Sign-in did not finish. Please try again. (" + errorText(error) + ")");
     });
- 
+
+    // Make each tab button open its own section.
+    var tabButtons = document.querySelectorAll("nav button");
+    tabButtons.forEach(function (button) {
+      button.addEventListener("click", function () { showTab(button.dataset.tab); });
+    });
+    showTab("overview");
+
+    // Requests: nothing. The record is already on the page.
+    // Reads: which tab was clicked.
+    // You should see: that tab's section, with the other two hidden.
+    function showTab(tabId) {
+      tabButtons.forEach(function (button) {
+        var isOpen = button.dataset.tab === tabId;
+        document.getElementById(button.dataset.tab).hidden = !isOpen;
+        // Marks the open tab for screen readers and for the underline.
+        if (isOpen) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      });
+    }
+
     document.getElementById("sign-out").addEventListener("click", function (event) {
       event.preventDefault();
       sessionStorage.clear();
       location.href = "./";
     });
- 
-    // Requests: the signed-in patient first, then their results.
+
+    // Requests: the signed-in patient first, then conditions, medications and results.
     // Reads: nothing itself; it passes each answer to the functions below.
-    // You should see: "Loading your record…", then the details, then the results.
-    // A failed results search still leaves the patient's details on the page.
+    // You should see: "Loading your record…", then the details, then each section.
     async function loadRecord(client) {
       showLoading(true);
       try {
@@ -100,29 +158,55 @@
       } finally {
         showLoading(false);
       }
- 
-      showResultsMessage("Loading your results…");
+
+      loadSection("conditions-message", loadAll(client, "Condition"), showConditions);
+      loadSection("medications-message", loadAll(client, "MedicationRequest"), function (prescriptions) {
+        showMedications(prescriptions, client.patient.id);
+      });
+      loadSection("results-message", loadObservations(client), showResults);
+    }
+
+    // Requests: nothing itself; it waits for a request that has already started.
+    // Reads: the list that comes back, and hands it to "show".
+    // You should see: "Loading…", then the section. If the request fails, only
+    // that section says so, and the rest of the page still works.
+    async function loadSection(messageId, request, show) {
+      showMessage(messageId, "Loading…");
       try {
-        showResults(await loadObservations(client));
+        var items = await request;
+        showMessage(messageId, "");
+        show(items);
       } catch (error) {
-        showResultsMessage("We could not load your results right now. Please try again later.");
+        showMessage(messageId, "We could not load this right now. Please try again later.");
       }
     }
- 
-    // Requests: Observations with the codes above, for the signed-in patient only.
+
+    // Requests: every record of one type, for the signed-in patient only.
     // client.patient.id comes from sign-in, so no patient id is typed in the code.
     // Reads: every page of the answer, joined into one plain list (flat: true).
-    // You should see: nothing yet; showResults puts the list on the page.
-    async function loadObservations(client) {
-      var codes = Object.values(LOINC).map(function (code) { return "http://loinc.org|" + code; });
-      var query = new URLSearchParams({ patient: client.patient.id, code: codes.join(","), _count: "100" });
-      var observations = await client.request("Observation?" + query, { pageLimit: 0, flat: true });
-      return observations.filter(function (item) {
-        // Skip anything that is not an Observation, and results entered by mistake.
-        return item.resourceType === "Observation" && item.status !== "entered-in-error";
-      });
+    // You should see: nothing yet; the "show" functions put the list on the page.
+    async function loadAll(client, type, codes) {
+      var query = new URLSearchParams({ patient: client.patient.id, _count: "100" });
+      if (codes) query.set("code", codes);
+      var items = await client.request(type + "?" + query, { pageLimit: 0, flat: true });
+      return items.filter(function (item) { return item.resourceType === type && !isMistake(item); });
     }
- 
+
+    // Requests: Observations with the LOINC codes above.
+    // Reads: nothing itself; loadAll does the work.
+    // You should see: nothing yet; showResults puts the list on the page.
+    function loadObservations(client) {
+      var codes = Object.values(LOINC).flat().map(function (code) { return "http://loinc.org|" + code; });
+      return loadAll(client, "Observation", codes.join(","));
+    }
+
+    // Requests: nothing.
+    // Reads: status, or verificationStatus on a Condition.
+    // You should see: nothing; records entered by mistake are left out.
+    function isMistake(item) {
+      return item.status === "entered-in-error" || hasCode(item.verificationStatus, ["entered-in-error"]);
+    }
+
     // Requests: nothing.
     // Reads: name, gender and birthDate from the Patient resource.
     // You should see: four labelled lines, with "Not recorded" for anything missing.
@@ -134,23 +218,138 @@
       document.getElementById("birth-date").textContent = formatDate(patient.birthDate) || "Not recorded";
       document.getElementById("age").textContent = formatAge(patient.birthDate);
     }
- 
+
+    // Requests: nothing.
+    // Reads: clinicalStatus and code from each Condition.
+    // You should see: the conditions marked active, recurrence or relapse.
+    // Conditions that have ended belong in the Timeline, so they are left out here.
+    function showConditions(conditions) {
+      var current = conditions.filter(function (condition) {
+        return hasCode(condition.clinicalStatus, ["active", "recurrence", "relapse"]);
+      });
+      if (!current.length) {
+        showMessage("conditions-message", emptyText(conditions));
+        return;
+      }
+      uniqueNames(current, conditionName).forEach(function (name) {
+        var line = document.createElement("li");
+        line.textContent = name;
+        document.getElementById("conditions").appendChild(line);
+      });
+    }
+
+    // Requests: nothing.
+    // Reads: status and medication name from each MedicationRequest (a prescription).
+    // "active" means the prescription is still open. It does not prove the patient
+    // is taking the medication, and that is why the page asks.
+    // You should see: one box with three choices for each current medication.
+    function showMedications(prescriptions, patientId) {
+      var current = prescriptions.filter(function (prescription) { return prescription.status === "active"; });
+      if (!current.length) {
+        showMessage("medications-message", emptyText(prescriptions));
+        return;
+      }
+      document.getElementById("medication-check").hidden = false;
+      uniqueNames(current, medicationName).forEach(function (name, index) {
+        addMedicationQuestion(name, "medication-" + index, patientId);
+      });
+    }
+
+    // Requests: nothing.
+    // Reads: the answer saved earlier for this medication, if there is one.
+    // You should see: the medication name, with Still taking, Stopped and Not sure.
+    // Nothing is chosen until the patient chooses.
+    function addMedicationQuestion(name, groupName, patientId) {
+      var box = document.createElement("fieldset");
+      var title = document.createElement("legend");
+      title.textContent = name;
+      box.appendChild(title);
+
+      ["Still taking", "Stopped", "Not sure"].forEach(function (choice) {
+        var button = document.createElement("input");
+        button.type = "radio";
+        button.name = groupName; // same name = only one can be chosen
+        button.checked = readAnswers(patientId)[name] === choice;
+        button.addEventListener("change", function () { saveAnswer(patientId, name, choice); });
+
+        var label = document.createElement("label");
+        label.append(button, " " + choice);
+        box.appendChild(label);
+      });
+      document.getElementById("medications").appendChild(box);
+    }
+
+    // Requests: nothing. Answers stay in this browser (localStorage) and are never
+    // sent to the server.
+    // Reads: the saved answers for this patient, such as { "Naproxen": "Stopped" }.
+    // You should see: nothing; the choices are filled in from this.
+    function readAnswers(patientId) {
+      return JSON.parse(localStorage.getItem("medication-answers-" + patientId) || "{}");
+    }
+
+    // Requests: nothing.
+    // Reads: the choice the patient just clicked, and adds it to the saved answers.
+    // You should see: the same choice still selected the next time you sign in.
+    function saveAnswer(patientId, name, choice) {
+      var answers = readAnswers(patientId);
+      answers[name] = choice;
+      localStorage.setItem("medication-answers-" + patientId, JSON.stringify(answers));
+    }
+
+    // Requests: nothing.
+    // Reads: how many records came back in total.
+    // You should see: "Not recorded" if there were none at all, or a different
+    // sentence if there were some but none is marked current.
+    function emptyText(items) {
+      return items.length ? "None marked as current in your record." : "Not recorded";
+    }
+
+    // Requests: nothing.
+    // Reads: the name of each item.
+    // You should see: each name once, even if it was prescribed several times.
+    function uniqueNames(items, getName) {
+      return Array.from(new Set(items.map(getName)));
+    }
+
+    // Requests: nothing.
+    // Reads: code on a Condition.
+    // You should see: a name such as "Prediabetes".
+    function conditionName(condition) {
+      return codeText(condition.code) || "Name not recorded";
+    }
+
+    // Requests: nothing.
+    // Reads: medicationCodeableConcept, or medicationReference if that is used instead.
+    // You should see: a name such as "Naproxen sodium 220 MG Oral Tablet".
+    function medicationName(prescription) {
+      var reference = prescription.medicationReference;
+      return codeText(prescription.medicationCodeableConcept) || (reference && reference.display) || "Name not recorded";
+    }
+
+    // Requests: nothing.
+    // Reads: the plain text of a FHIR code, or the first display name in its list.
+    // You should see: nothing; the two functions above use it.
+    function codeText(concept) {
+      if (!concept) return "";
+      var coding = (concept.coding || [])[0] || {};
+      return concept.text || coding.display || "";
+    }
+
     // Requests: nothing.
     // Reads: the list of Observations.
     // You should see: four rows, or one sentence if the list is empty.
     function showResults(observations) {
       if (!observations.length) {
-        showResultsMessage("This sandbox patient has no matching observations.");
+        showMessage("results-message", "This sandbox patient has no matching observations.");
         return;
       }
-      showResultsMessage("");
       document.getElementById("results-table").hidden = false;
       addRow("Height", singleResult(observations, LOINC.height));
       addRow("Blood pressure", bloodPressureResult(observations));
       addRow("HDL", singleResult(observations, LOINC.hdl));
       addRow("LDL", singleResult(observations, LOINC.ldl));
     }
- 
+
     // Requests: nothing.
     // Reads: the text and date worked out for one result.
     // You should see: one table row, such as "Height | 170 cm | March 3, 2026".
@@ -163,16 +362,16 @@
       row.insertCell().textContent = result.text || "Not recorded";
       row.insertCell().textContent = (result.text && formatDate(result.date)) || "Not recorded";
     }
- 
+
     // Requests: nothing.
-    // Reads: valueQuantity (number and unit) from the newest result with this code.
+    // Reads: valueQuantity (number and unit) from the newest result with one of these codes.
     // You should see: text such as "170 cm", used for height, HDL and LDL.
-    function singleResult(observations, code) {
-      var newest = findNewest(observations, code);
+    function singleResult(observations, codes) {
+      var newest = findNewest(observations, codes);
       if (!newest) return {};
       return { text: formatQuantity(newest.valueQuantity), date: resultDate(newest) };
     }
- 
+
     // Requests: nothing.
     // Reads: the two numbers inside "component" of the newest blood pressure panel.
     // If there is no panel, it uses separate systolic and diastolic results, but
@@ -183,14 +382,14 @@
       var systolic, diastolic;
       if (panel) {
         var parts = panel.component || [];
-        systolic = parts.find(function (part) { return hasCode(part, LOINC.systolic); });
-        diastolic = parts.find(function (part) { return hasCode(part, LOINC.diastolic); });
+        systolic = parts.find(function (part) { return hasCode(part.code, LOINC.systolic); });
+        diastolic = parts.find(function (part) { return hasCode(part.code, LOINC.diastolic); });
       } else {
         systolic = findNewest(observations, LOINC.systolic);
         diastolic = findNewest(observations, LOINC.diastolic);
         if (systolic && diastolic && resultDate(systolic) !== resultDate(diastolic)) return {};
       }
- 
+
       var top = systolic && systolic.valueQuantity;
       var bottom = diastolic && diastolic.valueQuantity;
       if (!formatQuantity(top) || !formatQuantity(bottom)) return {};
@@ -199,31 +398,31 @@
         date: resultDate(panel || systolic)
       };
     }
- 
+
     // Requests: nothing.
     // Reads: the code and date of each Observation.
     // You should see: nothing; it returns the most recent match, or undefined.
-    function findNewest(observations, code) {
+    function findNewest(observations, codes) {
       return observations
-        .filter(function (item) { return hasCode(item, code); })
+        .filter(function (item) { return hasCode(item.code, codes); })
         .sort(function (a, b) { return new Date(resultDate(b) || 0) - new Date(resultDate(a) || 0); })[0];
     }
- 
+
     // Requests: nothing.
-    // Reads: code.coding, the list of codes on an Observation or on one of its parts.
-    // You should see: nothing; it answers true or false.
-    function hasCode(item, code) {
-      var codings = (item.code && item.code.coding) || [];
-      return codings.some(function (coding) { return coding.code === code; });
+    // Reads: "coding", the list of codes inside a FHIR code or status field.
+    // You should see: nothing; it answers true if any of them is one we want.
+    function hasCode(concept, wanted) {
+      var codings = (concept && concept.coding) || [];
+      return codings.some(function (coding) { return wanted.includes(coding.code); });
     }
- 
+
     // Requests: nothing.
     // Reads: effectiveDateTime (when it was measured), or issued (when it was reported).
     // You should see: nothing; formatDate turns this into readable text.
     function resultDate(observation) {
       return observation.effectiveDateTime || observation.issued || "";
     }
- 
+
     // Requests: nothing.
     // Reads: value and unit from a FHIR quantity.
     // You should see: the number and unit together, or nothing if there is no number.
@@ -231,14 +430,14 @@
       if (!quantity || quantity.value == null) return "";
       return roundValue(quantity.value) + " " + (quantity.unit || quantity.code || "(unit not recorded)");
     }
- 
+
     // Requests: nothing.
     // Reads: one number.
     // You should see: at most one decimal place, so 62.7134 shows as 62.7.
     function roundValue(value) {
       return Math.round(value * 10) / 10;
     }
- 
+
     // Requests: nothing.
     // Reads: the year, month and day at the start of a FHIR date.
     // You should see: "March 3, 2026", or just the year or month if that is all there is.
@@ -249,7 +448,7 @@
       return new Date(parts[0], parts[1] - 1, parts[2])
         .toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" });
     }
- 
+
     function formatName(patient) {
       var names = Array.isArray(patient.name) ? patient.name : [];
       var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
@@ -258,7 +457,7 @@
       var given = Array.isArray(name.given) ? name.given.join(" ") : "";
       return (given + " " + (name.family || "")).trim() || "Not recorded";
     }
- 
+
     function formatAge(birthDate) {
       if (!birthDate) return "Not recorded";
       var parts = birthDate.split("-");
@@ -270,29 +469,29 @@
       if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
       return age + " years";
     }
- 
+
     // Requests: nothing.
     // Reads: true or false.
     // You should see: "Loading your record…" appear or disappear.
     function showLoading(isLoading) {
       document.getElementById("loading").hidden = !isLoading;
     }
- 
+
     // Requests: nothing.
-    // Reads: a sentence to show.
-    // You should see: that sentence under "Recent results". Empty text hides it.
-    function showResultsMessage(text) {
-      var node = document.getElementById("results-message");
+    // Reads: a sentence to show, and the id of the line to put it on.
+    // You should see: that sentence under the section heading. Empty text hides it.
+    function showMessage(id, text) {
+      var node = document.getElementById(id);
       node.textContent = text;
       node.hidden = !text;
     }
- 
+
     function showError(text) {
       var node = document.getElementById("error");
       node.hidden = false;
       node.textContent = text;
     }
- 
+
     // Requests: nothing.
     // Reads: the message inside an error.
     // You should see: the technical reason, in brackets after the plain sentence.
@@ -302,4 +501,4 @@
   </script>
 </body>
 </html>
- 
+
