@@ -1,6 +1,6 @@
 # My Health Story
 
-My Health Story helps patients share their whole health story with a new doctor. It puts their medical record in plain language, lets them add what the record does not know, and shares it with a QR code. It is a patient-facing SMART on FHIR app that uses made-up patients only.
+My Health Story helps patients share their whole health story with everyone who cares for them, from a new doctor to a team of specialists. It takes a holistic approach: health is more than a list of diagnoses, so it brings together the medical record, daily life, family history and the patient's own words. The patient can share it with a QR code. It is a patient-facing SMART on FHIR app that uses made-up patients only.
 
 - App: https://ztutte03.github.io/Smart-App/
 - Code: https://github.com/ztutte03/Smart-App
@@ -12,16 +12,16 @@ You do not need an account, a client ID, or any settings. The app already points
 - Sandbox: SMART Health IT, FHIR R4 (https://launch.smarthealthit.org)
 - Launch mode: standalone launch, signing in as a patient
 
-**Quick way, with the demo patient Alexia Senger**
+**Quick way, with the demo patient Bret Abdul Hayes**
 
-1. Open [Sign in as Alexia Senger](https://ztutte03.github.io/Smart-App/launch.html?iss=https%3A%2F%2Flaunch.smarthealthit.org%2Fv%2Fr4%2Fsim%2FWzMsIjJkOTVmMzE1LTgwOGMtNGI2Ny04MzZiLWU1NmJkYmE5ZGQyMSIsIiIsIkFVVE8iLDEsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0%2Ffhir). This link tells the sandbox which patient to use, so it skips the login page.
+1. Open [Sign in as Bret Abdul Hayes](https://ztutte03.github.io/Smart-App/launch.html?iss=https%3A%2F%2Flaunch.smarthealthit.org%2Fv%2Fr4%2Fsim%2FWzMsIjJhODllZTQwLTYwNmYtNGRmMi05ZTc3LTgwYWViMTMwNGY0ZiIsIiIsIkFVVE8iLDEsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0%2Ffhir). This link tells the sandbox which patient to use, so it skips the login page.
 2. Click **Approve** on the sandbox page.
-3. You should see "My Health Story" with Alexia Senger's name, conditions, medications and results.
+3. You should see "My Health Story" with Bret Abdul Hayes's name, conditions, medications and results.
 
 **With the sandbox login page**
 
 1. Open https://ztutte03.github.io/Smart-App/ and click **Sign in**.
-2. Choose a patient from the list, such as **Bret Abdul Hayes**. Leave the password as it is. It is a demo page that accepts any password.
+2. Choose a patient from the list, such as **Mr. Bret Abdul Hayes**. The list also has a "Bret Abdul Hayes" without the "Mr.", which is a different test record. Leave the password as it is. It is a demo page that accepts any password.
 3. Click **Login**, then **Approve**.
 4. You should see "My Health Story" with that patient's name and record.
 
@@ -37,9 +37,11 @@ The sandbox is public, so other people can change or delete its patients. If one
 
 ## Requirement 1: Working app and clear purpose
 
-**Who it is for:** patients, especially when they see a new doctor.
+**Who it is for:** patients, especially those who see several specialists or are meeting a new doctor.
 
-**The problem:** patients have to retell their story at every new clinic. The record also misses things only the patient knows, such as a medication they stopped, their family history, or what is going on at home.
+**Why a holistic approach:** a heart specialist, a family doctor and a physiotherapist may each see only one part of a person. Sleep, stress, housing, work, family history and support at home affect health too. Patients should have a team working together to help them, and a team works better when everyone can see the whole person.
+
+**The problem:** patients have to retell their story at every clinic, and each specialist may be missing what the others know. The record also misses things only the patient knows, such as a medication they stopped, their family history, or what is going on at home.
 
 **What the patient can do:**
 
@@ -47,7 +49,7 @@ The sandbox is public, so other people can change or delete its patients. If one
 - **Timeline:** follow visits, diagnoses, procedures, vaccines and medications by date, with filters.
 - **My Journal:** rate sleep, stress and energy, note what affected their health, track anything they like, and say which medications they still take.
 - **Family:** add family health history.
-- **Share:** give a doctor the parts they choose, by QR code, link or download.
+- **Share:** give their care team the parts they choose, by QR code, link or download. The same link works for everyone on the team.
 
 **What I added to the starter app:** the starter app showed lists from the record and made a QR code from all of them. I added the tabs and plain-language Overview, the Timeline, the medication check, the journal and trackers, family history, item-by-item sharing choices, the Stop sharing button, and the doctor's page (`doctor.html`).
 
@@ -164,6 +166,7 @@ A server can grant fewer scopes than the app asked for. If one is refused, only 
 **What is planned:**
 
 - Sending the information straight into the clinic's record system. For now the doctor downloads the file, and importing it depends on their system.
+- A separate link for each person on the care team, so a specialist can get a different version. For now, making a new link turns the old one off.
 - A passcode for the link. For now, anyone who has the link can open it until it expires.
 - A secure server instead of the public demo server.
 
