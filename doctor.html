@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+  
+<meta charset="utf-8">
+  
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  
+<meta name="referrer" content="no-referrer">
+  
+<title>Shared health story</title>
+  
+<style>
+    
+body { font-family: system-ui, sans-serif; line-height: 1.45; color: #1a1a1a; background: #f1f4f7; margin: 1.5rem auto; max-width: 48rem; padding: 0 1rem; }
+    
+h1 { font-size: 1.6rem; margin: 0; }
+    
+h2 { font-size: 1.1rem; margin: 0 0 0.4rem; }
+    
+button, input { font: inherit; }
+    
+button { background: #0b5394; color: #fff; border: 0; border-radius: 0.5rem; padding: 0.5rem 1rem; margin: 0.8rem 0.5rem 0 0; cursor: pointer; }
+    
+input { box-sizing: border-box; width: 100%; padding: 0.4rem; }
+    
+.card { background: #fff; border: 1px solid #d5dbe1; border-radius: 0.7rem; padding: 0.9rem 1.2rem; margin: 1rem 0; }
+    
+.note { color: #4a4a4a; font-size: 0.9rem; margin: 0.3rem 0; }
+    
+ul { list-style: none; margin: 0; padding: 0; }
+    
+li { border-top: 1px solid #d5dbe1; padding: 0.4rem 0; overflow-wrap: anywhere; }
+    
+li span { display: block; color: #4a4a4a; font-size: 0.9rem; white-space: pre-wrap; }
+    
+@media print {
+      
+body { background: #fff; margin: 0; max-width: none; }
+      
+.card { border: 0; padding: 0; break-inside: avoid; }
+      
+button { display: none; }
+    
+}
+  
+</style>
+</head>
+<body>
+  
+<main>
+    
+<p id="message" role="status">Opening the shared health story…</p>
+    
+<form id="open-form" class="card" hidden>
+      
+<label>Paste the link your patient gave you <input id="pasted-link" required></label>
+      
+<button type="submit">Open</button>
+    
+</form>
+    
+<section id="summary" hidden>
+      
+<h1 id="name"></h1>
+      
+<p id="identity"></p>
+      
+<p class="note">The patient chose what to include, so this may not be their complete record. <span id="shared-on"></span></p>
+      
+<button type="button" id="print">Print or save as PDF</button>
+      
+<button type="button" id="download">Download for the chart (FHIR file)</button>
+      
+<div id="sections"></div>
+    
+</section>
+  
+</main>
+  
+<script>
+    
+// This is the page a doctor sees after scanning the patient's QR code. The doctor does
+    
+// not sign in. The link itself holds the address of the locked file and the key.
+    
+openLink(location.href);
+    
+window.addEventListener("hashchange", function () { openLink(location.href); });
+    
+document.getElementById("open-form").addEventListener("submit", function (submit) {
+      
+submit.preventDefault(); // stay on this page
+      
+openLink(document.getElementById("pasted-link").value);
+    
+});
+    
+document.getElementById("print").addEventListener("click", function () { window.print(); });
+    
+// Requests: the locked file, through the two functions below.
+    
+// Reads: the part of the link after "shlink:/".
+    
+// You should see: the shared summary, or a plain sentence that says what went wrong.
+    
+async function openLink(link) {
+      
+document.getElementById("summary").hidden = true;
+      
+document.getElementById("open-form").hidden = true;
+      
+var code = link.split("shlink:/")[1];
+      
+if (!code) {
+        
+showMessage("There is no shared health story in this link.");
+        
+document.getElementById("open-form").hidden = false;
+        
+return;
+      
+}
+      
+showMessage("Opening the shared health story…");
+      
+try {
+        
+var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
+        
+var details = JSON.parse(new TextDecoder().decode(jose.base64url.decode(code)));
+        
+if (details.exp && details.exp * 1000 < Date.now()) {
+          
+showMessage("This link has expired. Please ask your patient for a new one.");
+          
+return;
+        
+}
+        
+var lockedFile = await getLockedFile(details.url);
+        
+// Unlock (decrypt) the file here in the browser, with the key from the link.
+        
+var opened = await jose.compactDecrypt(lockedFile, jose.base64url.decode(details.key));
+        
+showSummary(JSON.parse(new TextDecoder().decode(opened.plaintext)));
+        
+showMessage("");
+      
+} catch (error) {
+        
+showMessage("We could not open this link. It may have been turned off or copied incompletely. (" + error.message + ")");
+      
+}
+    
+}
+    
+// Requests: the list of files behind the link, then the file.
+    
+// Reads: "embedded" (the file itself) or "location" (where to get it).
+    
+// You should see: nothing; it returns the file, still locked.
+    
+async function getLockedFile(url) {
+      
+var answer = await fetch(url, {
+        
+method: "POST",
+        
+headers: { "content-type": "application/json" },
+        
+body: JSON.stringify({ recipient: "Doctor" })
+      
+});
+      
+if (!answer.ok) throw new Error("The share server answered " + answer.status);
+      
+var file = ((await answer.json()).files || [])[0];
+      
+if (!file) throw new Error("There is no file behind this link");
+      
+if (file.embedded) return file.embedded;
+      
+var download = await fetch(file.location);
+      
+if (!download.ok) throw new Error("The share server answered " + download.status);
+      
+return (await download.text()).trim();
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the Composition (the table of contents) and the Patient in the FHIR document.
+    
+// You should see: who the patient is, then one card for each section.
+    
+function showSummary(bundle) {
+      
+var resources = bundle.entry.map(function (entry) { return entry.resource; });
+      
+var composition = resources.find(function (one) { return one.resourceType === "Composition"; });
+      
+var patient = resources.find(function (one) { return one.resourceType === "Patient"; });
+      
+document.getElementById("name").textContent = formatName(patient);
+      
+document.getElementById("identity").textContent = "Born " + (patient.birthDate || "(not recorded)") + " · Gender: " + (patient.gender || "not recorded");
+      
+document.getElementById("shared-on").textContent = "Shared on " + new Date(composition.date).toLocaleString("en-CA", { dateStyle: "long", timeStyle: "short" });
+      
+var page = document.getElementById("sections");
+      
+page.textContent = "";
+      
+composition.section.forEach(function (section) { addSection(page, section); });
+      
+document.getElementById("download").onclick = function () {
+        
+var link = document.createElement("a");
+        
+link.href = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: "application/fhir+json" }));
+        
+link.download = "health-story.json";
+        
+link.click();
+      
+};
+      
+document.getElementById("summary").hidden = false;
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the title and text of one section.
+    
+// You should see: one card. Only the words are copied from the file, never its HTML,
+    
+// so a harmful link cannot run code on this page.
+    
+function addSection(page, section) {
+      
+var card = addText(page, "div", "");
+      
+card.className = "card";
+      
+addText(card, "h2", section.title);
+      
+var words = new DOMParser().parseFromString(section.text.div, "text/html");
+      
+words.querySelectorAll("p").forEach(function (sentence) { addText(card, "p", sentence.textContent).className = "note"; });
+      
+var list = addText(card, "ul", "");
+      
+words.querySelectorAll("li").forEach(function (item) {
+        
+var line = addText(list, "li", "");
+        
+addText(line, "strong", item.querySelector("b").textContent);
+        
+addText(line, "span", item.querySelector("span").textContent.trim());
+      
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the patient's list of names.
+    
+// You should see: the full name, or "Name not recorded".
+    
+function formatName(patient) {
+      
+var names = patient.name || [];
+      
+var name = names.find(function (one) { return one.use === "official"; }) || names[0] || {};
+      
+return name.text || (name.given || []).concat(name.family || []).join(" ") || "Name not recorded";
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the text it is given.
+    
+// You should see: that text inside a new element. textContent never runs HTML.
+    
+function addText(parent, tag, text) {
+      
+var node = document.createElement(tag);
+      
+node.textContent = text;
+      
+parent.appendChild(node);
+      
+return node;
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: a sentence. Empty text hides the line.
+    
+// You should see: that sentence at the top of the page.
+    
+function showMessage(text) {
+      
+document.getElementById("message").textContent = text;
+      
+document.getElementById("message").hidden = !text;
+    
+}
+  
+</script>
+</body>
+</html>
