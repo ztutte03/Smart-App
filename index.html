@@ -10,6 +10,8 @@
   
 <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  
 <style>
     
 body { font-family: system-ui, sans-serif; line-height: 1.5; color: #1a1a1a; background: #f1f4f7; margin: 1.5rem auto; max-width: 44rem; padding: 0 1rem; }
@@ -30,9 +32,9 @@ button, input, select { font: inherit; }
     
 /* Tabs */
     
-nav { display: flex; gap: 0.3rem; margin-bottom: 1rem; }
+nav { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 1rem; }
     
-nav button { flex: 1; color: inherit; background: #dfe6ed; border: 0; border-radius: 0.6rem; padding: 0.6rem 0.4rem; cursor: pointer; }
+nav button { flex: 1 0 auto; color: inherit; background: #dfe6ed; border: 0; border-radius: 0.6rem; padding: 0.6rem 0.4rem; cursor: pointer; }
     
 nav button[aria-current="page"] { background: #0b5394; color: #fff; font-weight: bold; }
     
@@ -162,6 +164,32 @@ form button { margin-top: 1rem; padding: 0.5rem 1rem; background: #0b5394; color
     
 .words { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.2rem 0 0.4rem; }
     
+/* Share */
+    
+.share-section { border-top: 1px solid #d5dbe1; padding: 0.6rem 0; }
+    
+.share-section label { display: block; padding: 0.15rem 0; }
+    
+.share-section .all { font-weight: 600; }
+    
+.share-section details { margin-left: 1.6rem; }
+    
+.share-section .detail { margin-left: 1.4rem; }
+    
+.share-section summary { font-weight: normal; color: #0b5394; font-size: 0.9rem; }
+    
+#share input[type="checkbox"] { margin: 0 0.5rem 0 0; }
+    
+.button { background: #0b5394; color: #fff; border: 0; border-radius: 0.5rem; padding: 0.5rem 1rem; margin: 0.8rem 0.5rem 0 0; cursor: pointer; }
+    
+.button:disabled { background: #8996a3; cursor: default; }
+    
+#qr { margin: 1rem 0; padding: 1rem; background: #fff; width: 280px; max-width: 100%; box-sizing: border-box; }
+    
+#qr img { width: 100%; }
+    
+#share-link { box-sizing: border-box; width: 100%; padding: 0.4rem; }
+    
 @media (max-width: 30rem) { .day { grid-template-columns: 1fr; gap: 0.3rem; } }
   
 </style>
@@ -203,6 +231,8 @@ form button { margin-top: 1rem; padding: 0.5rem 1rem; background: #0b5394; color
 <button type="button" data-tab="journal">My Journal</button>
         
 <button type="button" data-tab="family">Family</button>
+        
+<button type="button" data-tab="share">Share</button>
       
 </nav>
       
@@ -514,6 +544,50 @@ form button { margin-top: 1rem; padding: 0.5rem 1rem; background: #0b5394; color
       
 </section>
       
+<section id="share" hidden>
+        
+<div class="card">
+          
+<h2>Share with my doctor</h2>
+          
+<p>Choose what to include. Your doctor only gets what is ticked here.</p>
+          
+<p id="share-missing" class="error" hidden></p>
+          
+<div id="share-choices">Loading…</div>
+          
+<button type="button" id="create-link" class="button" disabled>Create QR code and link</button>
+          
+<button type="button" id="download" class="button" disabled>Download a copy</button>
+          
+<p id="share-message" role="status"></p>
+          
+<p class="note">This is a demo for made-up patients. Do not use it to share real health information.</p>
+        
+</div>
+        
+<div id="share-result" class="card" hidden>
+          
+<h2>Ready to share</h2>
+          
+<p>Your doctor can scan this code or open the link.</p>
+          
+<div id="qr" role="img" aria-label="QR code that opens your shared health story"></div>
+          
+<label>Link <input id="share-link" readonly></label>
+          
+<button type="button" id="copy-link" class="button">Copy link</button>
+          
+<button type="button" id="stop-sharing" class="button">Stop sharing</button>
+          
+<p><a id="preview" target="_blank" rel="noopener">See what my doctor will see</a></p>
+          
+<p id="share-until" class="note"></p>
+        
+</div>
+      
+</section>
+      
 <p><a href="./" id="sign-out">Sign out</a></p>
     
 </section>
@@ -547,6 +621,12 @@ hdl: ["2085-9"],
 ldl: ["13457-7", "18262-6"]
     
 };
+    
+// The public demo server that keeps shared files, and how long a link works.
+    
+var SHARE_SERVER = "https://api.vaxx.link/api/shl";
+    
+var SHARE_DAYS = 7;
     
 // SNOMED codes that mean "smokes now": every day, some days, smoker, heavy, light.
     
@@ -586,7 +666,13 @@ medications: [],   // names of the medications the record lists as current
       
 recordEvents: [],  // everything in the record that belongs in the Timeline
       
-filter: "All"      // the Timeline filter that is switched on
+filter: "All",     // the Timeline filter that is switched on
+      
+record: null,      // the lists the Share tab can use, once they have loaded
+      
+shared: null,      // the link that is working now, so it can be turned off
+      
+choices: {}        // what the patient ticked or unticked in the Share tab
     
 };
     
@@ -624,7 +710,7 @@ showTab("overview");
     
 // Reads: which tab was clicked.
     
-// You should see: that tab's section, with the other two hidden.
+// You should see: that tab's section, with the others hidden.
     
 function showTab(tabId) {
       
@@ -641,6 +727,10 @@ if (isOpen) button.setAttribute("aria-current", "page");
 else button.removeAttribute("aria-current");
       
 });
+      
+// The patient may have just changed their journal or medications.
+      
+if (tabId === "share" && story.record) showShareChoices();
     
 }
     
@@ -668,7 +758,9 @@ showLoading(true);
       
 try {
         
-showIdentity(await client.patient.read());
+story.patient = await client.patient.read();
+        
+showIdentity(story.patient);
       
 } catch (error) {
         
@@ -696,7 +788,11 @@ var conditions = loadAll(client, "Condition");
       
 var prescriptions = loadAll(client, "MedicationRequest");
       
-loadSection("allergies-message", loadAll(client, "AllergyIntolerance"), showAllergies);
+var allergies = loadAll(client, "AllergyIntolerance");
+      
+var vaccines = loadAll(client, "Immunization");
+      
+loadSection("allergies-message", allergies, showAllergies);
       
 loadSection("conditions-message", conditions, showConditions);
       
@@ -718,11 +814,13 @@ loadTimeline([
         
 { name: "procedures", request: loadAll(client, "Procedure"), toEvents: procedureEvents },
         
-{ name: "vaccines", request: loadAll(client, "Immunization"), toEvents: vaccineEvents },
+{ name: "vaccines", request: vaccines, toEvents: vaccineEvents },
         
 { name: "medications", request: prescriptions, toEvents: medicationEvents }
       
 ]);
+      
+loadShare(client, { allergies: allergies, conditions: conditions, prescriptions: prescriptions, observations: observations, vaccines: vaccines });
     
 }
     
@@ -836,11 +934,7 @@ document.getElementById("age").textContent = formatAge(patient.birthDate);
     
 function showAllergies(allergies) {
       
-var current = allergies.filter(function (allergy) {
-        
-return !hasCode(allergy.clinicalStatus, ["inactive", "resolved"]) && !hasCode(allergy.verificationStatus, ["refuted"]);
-      
-});
+var current = currentAllergies(allergies);
       
 if (!current.length) {
         
@@ -850,29 +944,53 @@ return;
       
 }
       
-current.sort(function (a, b) { return (b.criticality === "high") - (a.criticality === "high"); });
-      
 current.forEach(function (allergy) {
         
 var line = addText(document.getElementById("allergies"), "li", "");
         
 if (allergy.criticality === "high") addText(line, "span", "High risk").className = "label high-risk";
         
-var name = codeText(allergy.code) || "Name not recorded";
+addText(line, "strong", codeText(allergy.code) || "Name not recorded");
         
-addText(line, "strong", name);
-        
-if (/^no known/i.test(name)) return; // the record itself says "No known ...", so there is no reaction to show
-        
-var reactions = (allergy.reaction || []).flatMap(function (reaction) { return (reaction.manifestation || []).map(codeText); }).filter(Boolean);
-        
-var detail = "Reaction: " + (reactions.join(", ") || "not recorded");
-        
-if (hasCode(allergy.verificationStatus, ["unconfirmed"])) detail += " · Not confirmed yet";
-        
-addText(line, "span", detail).className = "detail";
+addText(line, "span", reactionText(allergy)).className = "detail";
       
 });
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: clinicalStatus, verificationStatus and criticality.
+    
+// You should see: nothing; it returns the allergies that still count, high risk first.
+    
+function currentAllergies(allergies) {
+      
+return allergies.filter(function (allergy) {
+        
+return !hasCode(allergy.clinicalStatus, ["inactive", "resolved"]) && !hasCode(allergy.verificationStatus, ["refuted"]);
+      
+}).sort(function (a, b) { return (b.criticality === "high") - (a.criticality === "high"); });
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: reaction and verificationStatus from one allergy.
+    
+// You should see: text such as "Reaction: Hives". If the record itself says
+    
+// "No known ...", there is no reaction to show.
+    
+function reactionText(allergy) {
+      
+if (/^no known/i.test(codeText(allergy.code))) return "";
+      
+var reactions = (allergy.reaction || []).flatMap(function (reaction) { return (reaction.manifestation || []).map(codeText); }).filter(Boolean);
+      
+return "Reaction: " + (reactions.join(", ") || "not recorded")
+        + 
+(hasCode(allergy.verificationStatus, ["unconfirmed"]) ? " · Not confirmed yet" : "");
     
 }
     
@@ -2565,6 +2683,730 @@ function showBasicsError() {
 document.getElementById("height").textContent = "Could not load right now";
       
 document.getElementById("weight").textContent = "Could not load right now";
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the lists that were already requested for the other tabs. If one of
+    
+// them failed, the patient is told it cannot be shared.
+    
+// You should see: the choices in the Share tab, ready to tick.
+    
+async function loadShare(client, requests) {
+      
+var names = Object.keys(requests);
+      
+var answers = await Promise.allSettled(Object.values(requests));
+      
+var missing = names.filter(function (name, index) { return answers[index].status === "rejected"; });
+      
+story.record = {};
+      
+names.forEach(function (name, index) { story.record[name] = answers[index].value || []; });
+      
+// The full web address of this patient's record. FHIR links use it.
+      
+story.serverUrl = client.state.serverUrl;
+      
+story.patientUrl = story.serverUrl + "/Patient/" + story.patientId;
+      
+if (missing.length) showMessage("share-missing", "We could not load your " + missing.join(", ") + ", so they are not included. Try signing in again before you share.");
+      
+showShareChoices();
+      
+document.getElementById("create-link").disabled = false;
+      
+document.getElementById("download").disabled = false;
+      
+document.getElementById("create-link").addEventListener("click", shareWithLink);
+      
+document.getElementById("download").addEventListener("click", function () { downloadSummary(buildSummary()); });
+      
+document.getElementById("stop-sharing").addEventListener("click", stopSharing);
+      
+document.getElementById("copy-link").addEventListener("click", async function () {
+        
+await navigator.clipboard.writeText(document.getElementById("share-link").value);
+        
+showMessage("share-message", "Link copied.");
+      
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the record, plus what the patient added in this browser.
+    
+// You should see: nothing; it returns every section that can be shared. Each item
+    
+// has a name, a detail, and the FHIR resources behind it. "code" is the LOINC code
+    
+// for that kind of section. "doctorTitle" is the medical name for the same section.
+    
+function shareSections() {
+      
+var record = story.record;
+      
+var current = record.conditions.filter(isCurrentCondition);
+      
+var medical = current.filter(function (item) { return !isDailyLife(item); });
+      
+return [
+        
+{ title: "Allergies", code: "48765-2", items: currentAllergies(record.allergies).map(function (allergy) {
+          
+return { name: codeText(allergy.code) || "Name not recorded", detail: [allergy.criticality === "high" ? "High risk" : "", reactionText(allergy)].filter(Boolean).join(" · "), resources: [allergy] };
+        
+}) },
+        
+{ title: "Current medical conditions", code: "11450-4", items: conditionItems(medical) },
+        
+{ title: "Medications", code: "10160-0", items: story.medications.map(medicationItem) },
+        
+{ title: "Medication changes I added", doctorTitle: "Medication changes", code: "10160-0", byPatient: true, items: readMyEvents(story.patientId).map(function (event) {
+          
+return { name: event.title, detail: [formatDate(event.date), event.detail].filter(Boolean).join(" · "), resources: [] };
+        
+}) },
+        
+{ title: "Recent results", code: "30954-2", items: resultItems(record.observations) },
+        
+{ title: "Vaccines", code: "11369-6", items: record.vaccines.filter(function (vaccine) { return vaccine.status === "completed"; }).sort(function (a, b) {
+          
+return (b.occurrenceDateTime || "").localeCompare(a.occurrenceDateTime || ""); // newest first
+        
+}).map(function (vaccine) {
+          
+return { name: codeText(vaccine.vaccineCode) || "Name not recorded", detail: formatDate(vaccine.occurrenceDateTime) || "Date not recorded", resources: [vaccine] };
+        
+}) },
+        
+{ title: "More about me", doctorTitle: "Social determinants of health", code: "29762-2", items: conditionItems(current.filter(isDailyLife)) },
+        
+{ title: "Family history", code: "10157-6", byPatient: true, items: readFamily(story.patientId).map(familyItem) },
+        
+{ title: "My Journal", doctorTitle: "Patient's journal", code: "51855-5", byPatient: true, startsOff: true, items: readJournal(story.patientId).map(journalItem) }
+      
+];
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: code and onsetDateTime from each Condition.
+    
+// You should see: nothing; it returns each condition once, with when it started.
+    
+function conditionItems(conditions) {
+      
+return Array.from(groupBy(conditions, conditionName)).map(function ([name, same]) {
+        
+var started = formatDate(same[0].onsetDateTime);
+        
+return { name: name, detail: started ? "Since " + started : "Start date not recorded", resources: same };
+      
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the prescription from the record, and the patient's answer about it.
+    
+// You should see: nothing; it returns one medication with both sides of the story.
+    
+// The patient's answer becomes a MedicationStatement, which is the FHIR resource
+    
+// for "what the patient says they take".
+    
+function medicationItem(name) {
+      
+var prescription = story.record.prescriptions.find(function (one) { return one.status === "active" && medicationName(one) === name; });
+      
+var answer = readAnswers(story.patientId)[name];
+      
+var stop = (answer === "Stopped" && readStops()[name]) || {};
+      
+if (!answer) return { name: name, detail: "In the medical record. The patient has not said if they take it.", resources: [prescription] };
+      
+var statement = {
+        
+resourceType: "MedicationStatement",
+        
+status: { "Still taking": "active", "Stopped": "stopped", "Not sure": "unknown" }[answer],
+        
+medicationCodeableConcept: { text: name },
+        
+subject: { reference: story.patientUrl },
+        
+informationSource: { reference: story.patientUrl },
+        
+dateAsserted: localStorage.getItem("medication-checked-" + story.patientId) || today()
+      
+};
+      
+if (stop.date) statement.effectivePeriod = { end: stop.date };
+      
+if (stop.why) statement.statusReason = [{ text: stop.why }];
+      
+var detail = "Patient says: " + answer.toLowerCase();
+      
+if (stop.date) detail += " on " + formatDate(stop.date);
+      
+if (stop.why) detail += ". Why: " + stop.why;
+      
+if (answer === "Stopped") detail += " · The medical record still lists it as current";
+      
+return { name: name, detail: detail, resources: [prescription, statement] };
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the same results the Overview shows.
+    
+// You should see: nothing; it returns the ones that have a value.
+    
+function resultItems(observations) {
+      
+var panel = findNewest(observations, LOINC.bloodPressure);
+      
+var pressure = panel ? [panel] : [findNewest(observations, LOINC.systolic), findNewest(observations, LOINC.diastolic)];
+      
+var smoking = findNewest(observations, LOINC.smoking);
+      
+var smokes = smoking && hasCode(smoking.valueCodeableConcept, SMOKES_NOW);
+      
+var rows = [["Height", "height"], ["Weight", "weight"], ["HDL", "hdl"], ["LDL", "ldl"]].map(function ([label, key]) {
+        
+return { label: label, result: singleResult(observations, LOINC[key]), resources: [findNewest(observations, LOINC[key])] };
+      
+});
+      
+rows.unshift({ label: "Blood pressure", result: bloodPressureResult(observations), resources: pressure });
+      
+if (smokes) rows.push({ label: "Smoking", result: { text: codeText(smoking.valueCodeableConcept) || "Yes", date: resultDate(smoking) }, resources: [smoking] });
+      
+return rows.filter(function (row) { return row.result.text; }).map(function (row) {
+        
+return { name: row.label + ": " + row.result.text, detail: formatDate(row.result.date) || "Date not recorded", resources: row.resources };
+      
+});
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: one family history entry the patient typed.
+    
+// You should see: nothing; it returns the entry with a FamilyMemberHistory resource.
+    
+function familyItem(entry) {
+      
+var condition = { code: { text: entry.condition } };
+      
+if (entry.age) condition.onsetAge = { value: Number(entry.age), unit: "years", system: "http://unitsofmeasure.org", code: "a" };
+      
+return {
+        
+name: entry.relative + ": " + entry.condition,
+        
+detail: entry.age ? "Started at age " + entry.age : "Age not recorded",
+        
+resources: [{
+          
+resourceType: "FamilyMemberHistory",
+          
+status: "partial",
+          
+patient: { reference: story.patientUrl },
+          
+relationship: { text: entry.relative },
+          
+condition: [condition]
+        
+}]
+      
+};
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: one journal check-in.
+    
+// You should see: nothing; it returns the check-in as one line of text. It has no
+    
+// FHIR resource, because these are the patient's own words.
+    
+function journalItem(checkIn) {
+      
+var ratings = Object.keys(checkIn.ratings).map(function (name) { return name + " " + checkIn.ratings[name] + "/5"; });
+      
+var tracked = (checkIn.tracked || []).map(function (one) { return one.name + ": " + one.value; });
+      
+var affected = checkIn.factors.length ? ["Affected by: " + checkIn.factors.join(", ")] : [];
+      
+return {
+        
+name: formatDate(checkIn.date),
+        
+detail: ratings.concat(tracked, affected, checkIn.words || []).join(" · "),
+        
+resources: []
+      
+};
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: every section, and what the patient ticked earlier.
+    
+// You should see: a tick box for each section, and "Choose which ones" to leave out
+    
+// single items. The journal starts unticked, because it can be personal.
+    
+function showShareChoices() {
+      
+var page = document.getElementById("share-choices");
+      
+page.textContent = "";
+      
+shareSections().filter(function (section) { return section.items.length; }).forEach(function (section) {
+        
+var box = addText(page, "div", "");
+        
+box.className = "share-section";
+        
+var all = addChoice(box, "checkbox", "", section.title + " (" + section.items.length + ")");
+        
+all.parentNode.className = "all";
+        
+var details = addText(box, "details", "");
+        
+details.open = section.title === "More about me"; // can be personal, so show it
+        
+addText(details, "summary", "Choose which ones");
+        
+var ticks = section.items.map(function (item) {
+          
+var tick = addChoice(details, "checkbox", "", item.name);
+          
+if (item.detail) addText(tick.parentNode, "span", item.detail).className = "detail";
+          
+tick.checked = isIncluded(section, item);
+          
+tick.addEventListener("change", function () { choose([item], tick.checked); });
+          
+return tick;
+        
+});
+        
+all.addEventListener("change", function () {
+          
+ticks.forEach(function (tick) { tick.checked = all.checked; });
+          
+choose(section.items, all.checked);
+        
+});
+        
+updateAll();
+        
+// The section's box is ticked when everything in it is, and shows a dash
+        
+// when only some of it is.
+        
+function updateAll() {
+          
+var count = ticks.filter(function (tick) { return tick.checked; }).length;
+          
+all.checked = count === ticks.length;
+          
+all.indeterminate = count > 0 && count < ticks.length;
+        
+}
+        
+function choose(items, included) {
+          
+items.forEach(function (item) { story.choices[choiceKey(section, item)] = included; });
+          
+updateAll();
+          
+showMessage("share-message", story.shared ? "You changed your choices. Create a new QR code to use them. The old one will stop working." : "");
+        
+}
+      
+});
+      
+if (!page.children.length) addText(page, "p", "There is nothing to share yet.");
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: a section and one of its items.
+    
+// You should see: nothing; it returns a name for that choice, so it can be remembered.
+    
+function choiceKey(section, item) {
+      
+return [section.title, item.name, item.detail].join("|");
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: what the patient ticked.
+    
+// You should see: nothing; it answers true if this item will be shared.
+    
+function isIncluded(section, item) {
+      
+var choice = story.choices[choiceKey(section, item)];
+      
+return choice === undefined ? !section.startsOff : choice;
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: only the ticked items.
+    
+// You should see: nothing; it returns one FHIR "document" Bundle, laid out like an
+    
+// International Patient Summary (IPS). The first entry, the Composition, is the
+    
+// table of contents. After it come the patient and the resources it points to.
+    
+function buildSummary() {
+      
+var entries = [];
+      
+var sections = shareSections().map(function (section) {
+        
+var items = section.items.filter(function (item) { return isIncluded(section, item); });
+        
+// Medical sections stay even when empty, so the doctor sees that nothing was shared.
+        
+if (section.byPatient && !items.length) return null;
+        
+var part = {
+          
+title: section.doctorTitle || section.title,
+          
+code: { coding: [{ system: "http://loinc.org", code: section.code }] },
+          
+text: { status: "additional", div: sectionText(section, items) }
+        
+};
+        
+var added = items.flatMap(function (item) { return item.resources; }).filter(Boolean).map(shareEntry);
+        
+if (added.length) part.entry = added.map(function (entry) { return { reference: entry.fullUrl }; });
+        
+entries = entries.concat(added);
+        
+return part;
+      
+}).filter(Boolean);
+      
+var now = new Date().toISOString();
+      
+var composition = shareEntry({
+        
+resourceType: "Composition",
+        
+status: "final",
+        
+type: { coding: [{ system: "http://loinc.org", code: "60591-5", display: "Patient summary Document" }] },
+        
+subject: { reference: story.patientUrl },
+        
+author: [{ reference: story.patientUrl }],
+        
+date: now,
+        
+title: "My Health Story",
+        
+section: sections
+      
+});
+      
+// Only the details a doctor needs to know who this is. No address or ID numbers.
+      
+var patient = { resourceType: "Patient", id: story.patientId, name: story.patient.name, gender: story.patient.gender, birthDate: story.patient.birthDate };
+      
+return {
+        
+resourceType: "Bundle",
+        
+type: "document",
+        
+identifier: { system: "urn:ietf:rfc:3986", value: "urn:uuid:" + crypto.randomUUID() },
+        
+timestamp: now,
+        
+entry: [composition, shareEntry(patient)].concat(entries)
+      
+};
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: one resource.
+    
+// You should see: nothing; it returns the resource with its address. Notes and links
+    
+// to other records are removed, because the patient did not see them in the list.
+    
+function shareEntry(resource) {
+      
+var copy = Object.assign({}, resource);
+      
+["text", "note", "meta", "extension", "contained", "encounter", "recorder", "asserter", "requester", "performer", "reasonReference", "reasonCode", "supportingInformation"].forEach(function (field) {
+        
+delete copy[field];
+      
+});
+      
+if (copy.medicationReference) {
+        
+copy.medicationCodeableConcept = { text: medicationName(resource) };
+        
+delete copy.medicationReference;
+      
+}
+      
+if (copy.id) return { fullUrl: story.serverUrl + "/" + copy.resourceType + "/" + copy.id, resource: copy };
+      
+copy.id = crypto.randomUUID();
+      
+return { fullUrl: "urn:uuid:" + copy.id, resource: copy };
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the ticked items in one section.
+    
+// You should see: nothing; it returns the section as simple text that a person can
+    
+// read. The doctor's page shows this text. The browser escapes what the patient typed.
+    
+function sectionText(section, items) {
+      
+var box = document.createElement("div");
+      
+if (section.byPatient) addText(box, "p", "Added by the patient, not from the medical record.");
+      
+if (!items.length) addText(box, "p", "Nothing shared. This does not mean there is none.");
+      
+else {
+        
+var list = addText(box, "ul", "");
+        
+items.forEach(function (item) {
+          
+var line = addText(list, "li", "");
+          
+addText(line, "b", item.name);
+          
+addText(line, "span", " " + item.detail);
+        
+});
+      
+}
+      
+return new XMLSerializer().serializeToString(box);
+    
+}
+    
+// Requests: nothing.
+    
+// Reads: the summary.
+    
+// You should see: a file called my-health-story.json in your downloads.
+    
+function downloadSummary(summary) {
+      
+var link = document.createElement("a");
+      
+link.href = URL.createObjectURL(new Blob([JSON.stringify(summary, null, 2)], { type: "application/fhir+json" }));
+      
+link.download = "my-health-story.json";
+      
+link.click();
+    
+}
+    
+// Requests: a place to keep one file on the demo SMART Health Link server.
+    
+// Reads: the ticked items.
+    
+// You should see: a QR code and a link, or a plain message if something fails.
+    
+async function shareWithLink() {
+      
+var button = document.getElementById("create-link");
+      
+button.disabled = true;
+      
+showMessage("share-message", "Locking your summary and making the link…");
+      
+try {
+        
+var until = new Date();
+        
+until.setDate(until.getDate() + SHARE_DAYS);
+        
+var link = await createHealthLink(buildSummary(), until);
+        
+document.getElementById("share-link").value = link.address;
+        
+document.getElementById("preview").href = link.address;
+        
+if (story.shared) await deleteSharedFile(); // only one link works at a time
+        
+story.shared = link.place;
+        
+document.getElementById("share-until").textContent = "Anyone who has this code or link can open it until " + formatDate(toDay(until)) + ", so only give it to people you trust.";
+        
+document.getElementById("share-result").hidden = false; // the QR code needs to be visible to draw
+        
+document.getElementById("qr").textContent = "";
+        
+new QRCode(document.getElementById("qr"), { text: link.address, width: 496, height: 496, correctLevel: QRCode.CorrectLevel.L });
+        
+showMessage("share-message", "Done. Your QR code is below.");
+      
+} catch (error) {
+        
+showMessage("share-message", "We could not make the link. Please try again, or use Download a copy. (" + errorText(error) + ")");
+      
+}
+      
+button.disabled = false;
+    
+}
+    
+// Requests: sends the locked file to the demo server.
+    
+// Reads: the summary and the day the link should stop working.
+    
+// You should see: nothing; it returns the link and where the file is kept. This is how a SMART Health Link works:
+    
+// 1. Make a new random key.
+    
+// 2. Lock (encrypt) the summary with it, so the server only ever holds scrambled text.
+    
+// 3. Put the file's address and the key in the link. The key comes after the "#",
+    
+//    and browsers never send that part of a link to a server.
+    
+async function createHealthLink(summary, until) {
+      
+var expires = Math.floor(until.getTime() / 1000);
+      
+var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
+      
+var key = crypto.getRandomValues(new Uint8Array(32));
+      
+var lockedFile = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(summary)))
+        
+.setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
+        
+.encrypt(key);
+      
+var place = await sendToShareServer("", "application/json", JSON.stringify({ exp: expires }));
+      
+place = await place.json();
+      
+await sendToShareServer("/" + encodeURIComponent(place.id) + "/file", "application/fhir+json", lockedFile, place.managementToken);
+      
+var details = { url: SHARE_SERVER + "/" + place.id, key: jose.base64url.encode(key), exp: expires, label: "My Health Story" };
+      
+return {
+        
+address: new URL("doctor.html", location.href).href + "#shlink:/" + jose.base64url.encode(JSON.stringify(details)),
+        
+place: place // needed to turn the link off later
+      
+};
+    
+}
+    
+// Requests: deletes the locked file from the demo server.
+    
+// Reads: whether that worked.
+    
+// You should see: the QR code disappear. From then on the link opens nothing.
+    
+async function stopSharing() {
+      
+try {
+        
+await deleteSharedFile();
+        
+document.getElementById("share-result").hidden = true;
+        
+showMessage("share-message", "Stopped. The QR code and link no longer work.");
+      
+} catch (error) {
+        
+showMessage("share-message", "We could not turn the link off. Please try again. (" + errorText(error) + ")");
+      
+}
+    
+}
+    
+// Requests: one DELETE to the demo share server. The management token proves that
+    
+// this browser is the one that made the link.
+    
+// Reads: whether it worked.
+    
+// You should see: nothing; stopSharing shows the message.
+    
+async function deleteSharedFile() {
+      
+var answer = await fetch(SHARE_SERVER + "/" + encodeURIComponent(story.shared.id), {
+        
+method: "DELETE",
+        
+headers: { authorization: "Bearer " + story.shared.managementToken }
+      
+});
+      
+if (!answer.ok) throw new Error("The share server answered " + answer.status);
+      
+story.shared = null;
+    
+}
+    
+// Requests: one POST to the demo share server. The app never sends anything to the
+    
+// medical record server.
+    
+// Reads: whether it worked.
+    
+// You should see: nothing; a failure becomes the message in shareWithLink.
+    
+async function sendToShareServer(path, type, body, token) {
+      
+var headers = { "content-type": type };
+      
+if (token) headers.authorization = "Bearer " + token;
+      
+var answer = await fetch(SHARE_SERVER + path, { method: "POST", headers: headers, body: body });
+      
+if (!answer.ok) throw new Error("The share server answered " + answer.status);
+      
+return answer;
     
 }
     
